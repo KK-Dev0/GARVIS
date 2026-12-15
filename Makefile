@@ -6,7 +6,9 @@ ifeq ($(OS),Windows_NT)
 endif
 
 help:
-	@echo "DOOMSNIGHT Issue Auto-Triage targets:"
+	@echo "GARVIS — GitHub Automated Repository Validation & Intelligence System"
+	@echo "Your Repository. Our Intelligence."
+	@echo "Targets:"
 	@echo "  make check-env         Verify Python 3.12 runtime, D: cache isolation, and tool paths"
 	@echo "  make validate-configs  Validate YAML taxonomy and training/priority schemas"
 	@echo "  make lint              Run ruff linter and format check"

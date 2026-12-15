@@ -142,7 +142,7 @@ def test_python_version_pin_matches_blueprint() -> None:
 def test_cli_unimplemented_downstream_commands_fail_honestly(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    for cmd in ("reproduce", "serve", "purge-data"):
+    for cmd in ("reproduce", "serve"):
         rc = cli_main([cmd])
         assert rc == 2
         err = capsys.readouterr().err

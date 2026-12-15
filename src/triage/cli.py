@@ -1,5 +1,6 @@
-"""Cross-platform CLI runner for DOOMSNIGHT Issue Auto-Triage.
+"""Cross-platform CLI runner for GARVIS.
 
+GitHub Automated Repository Validation & Intelligence System.
 Mirrors Makefile targets on Windows PowerShell and POSIX environments alike.
 Unimplemented downstream commands exit cleanly with an explicit phase notice
 rather than simulating or faking output.
@@ -13,8 +14,9 @@ import shutil
 import sys
 from pathlib import Path
 
-from triage import __version__
+from triage import APP_FULL_NAME, APP_NAME, APP_TAGLINE, __version__
 from triage.config import PROJECT_ROOT, get_cache_env_report, get_settings, load_all_configs
+from triage.db.engine import purge_sqlite_database
 
 
 def _cmd_check_env() -> int:
@@ -32,6 +34,9 @@ def _cmd_check_env() -> int:
             }
 
     report = {
+        "product_name": APP_NAME,
+        "product_full_name": APP_FULL_NAME,
+        "tagline": APP_TAGLINE,
         "package_version": __version__,
         "python_version": py_ver,
         "python_312_compliant": (sys.version_info.major, sys.version_info.minor) == (3, 12),
@@ -72,6 +77,19 @@ def _cmd_validate_configs() -> int:
     return 0
 
 
+def _cmd_purge_data() -> int:
+    settings = get_settings()
+    db_path = settings.resolve_path(settings.triage_db_path)
+    removed = purge_sqlite_database(db_path)
+    payload = {
+        "status": "purged",
+        "db_path": str(db_path),
+        "removed_files": [str(p) for p in removed],
+    }
+    print(json.dumps(payload, indent=2))
+    return 0
+
+
 def _cmd_unimplemented(command_name: str, target_phase: str) -> int:
     message = (
         f"[NOT IMPLEMENTED YET] Command '{command_name}' is scheduled for {target_phase}. "
@@ -84,14 +102,14 @@ def _cmd_unimplemented(command_name: str, target_phase: str) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="triage",
-        description="DOOMSNIGHT Open-Source GitHub Issue Auto-Triage CLI",
+        description=f"{APP_NAME} — {APP_FULL_NAME} ({APP_TAGLINE})",
     )
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("check-env", help="Verify Python 3.12 runtime, paths, caches, and disk space.")
     sub.add_parser("validate-configs", help="Validate all blueprint YAML configuration schemas.")
     sub.add_parser("reproduce", help="Reproduce frozen evaluation metrics on CPU (Phase 3+).")
     sub.add_parser("serve", help="Start FastAPI server (Phase 4+).")
-    sub.add_parser("purge-data", help="Purge local SQLite runtime database (Phase 1+).")
+    sub.add_parser("purge-data", help="Purge local SQLite runtime database and WAL/SHM files.")
     return parser
 
 
@@ -108,7 +126,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "serve":
         return _cmd_unimplemented("serve", "Phase 4 (FastAPI Backend)")
     if args.command == "purge-data":
-        return _cmd_unimplemented("purge-data", "Phase 1 (Security & SQLite WAL Persistence)")
+        return _cmd_purge_data()
     return 1
 
 

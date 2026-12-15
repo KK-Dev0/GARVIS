@@ -1,7 +1,10 @@
-# DOOMSNIGHT — Live Implementation Status Ledger
+# GARVIS — Live Implementation Status Ledger
 
-Authoritative Specification: `Doomsnight_Issue_Triage_Omega_Roadmap_v4.txt` (Blueprint v4.0)  
-Last Updated: 2026-12-15 (Phase 0)
+**Product:** GARVIS — GitHub Automated Repository Validation & Intelligence System  
+**Tagline:** *Your Repository. Our Intelligence.*  
+**Competition Context:** Doomsnight ML Sprint 2026 (Tier 3, Problem 03)  
+**Authoritative Specification:** `Doomsnight_Issue_Triage_Omega_Roadmap_v4.txt` (Blueprint v4.0)  
+**Last Updated:** 2026-12-15 (Phase 1 Final Audit)
 
 Status definitions used strictly across this repository:
 1. **Specified** — Defined in Blueprint v4.0 / approved architecture.
@@ -17,14 +20,14 @@ Status definitions used strictly across this repository:
 | Phase | Component / Capability | Specified | Implemented | Tested | Verified | Pending / Notes |
 | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
 | **Phase 0** | `uv` + Python 3.12 runtime & `.venv` isolated on `D:` | Yes | Yes | Yes | Yes | Python 3.12.16 in `.venv` (`69.76 MB`), `.cache` (`140.30 MB`), `.tools` (`33.66 MB`) on `D:`. Note: initial `uv python install` wrote a 46 KB trampoline shim to `C:\Users\Toton Karmakar\.local\bin\python3.12.exe` before `UV_PYTHON_BIN_DIR` was added to `scripts/env.ps1`. |
-| **Phase 0** | Git repo initialization & `.gitignore` | Yes | Yes | Yes | Yes | Initialized on branch `main`; `.venv/`, `.cache/`, `.tools/` verified excluded by `git status --short`. No commit created yet. |
+| **Phase 0** | Git repo initialization & `.gitignore` | Yes | Yes | Yes | Yes | Initialized on branch `main`; Phase 0 checkpoint committed at `5c5d5d97ae8e76c21ad3c7194ffb85abe3fd7fd0`; root-scoped ignore rules verified (`/models/` so `src/triage/models/` stays tracked). |
 | **Phase 0** | `pyproject.toml`, `.python-version`, `.env.example`, `Makefile`, `scripts/env.ps1` | Yes | Yes | Yes | Partial | Core + `dev` extras installed and verified (40 packages). `ml` & `e2e` optional extras declared but deferred to Phases 2–3 / 5–6; GNU `make` absent locally so `Makefile` targets are verified via `python -m triage.cli` instead. |
 | **Phase 0** | Canonical YAML configs (`data/label_map.yaml`, `data/priority_map.yaml`, `configs/*.yaml`) | Yes | Yes | Yes | Yes | Validated by `triage.cli validate-configs` and `pytest` against Blueprint Sections 5–7. |
 | **Phase 0** | Pydantic v2 config loader & schema validator (`src/triage/config.py`) | Yes | Yes | Yes | Yes | Passes `pytest` (including negative schema tests), `ruff`, and `bandit` (0 issues). |
-| **Phase 0** | Cross-platform CLI (`src/triage/cli.py`) | Yes | Yes | Yes | Yes | `check-env` & `validate-configs` verified exit 0; `reproduce`, `serve`, `purge-data` verified exit 2 with honest not-implemented notice. |
-| **Phase 0** | Modular `src/triage/*` package layout skeletons | Yes | Yes | Yes | Yes | 11 subpackage `__init__.py` skeletons pass `ruff` & `bandit`; implementations pending Phases 1–4. |
-| **Phase 1** | Security controls C1–C8 (`src/triage/security/`) | Yes | No | No | No | Pending Phase 1 approval |
-| **Phase 1** | SQLAlchemy 2.0 + SQLite WAL persistence & audit log (`src/triage/db/`) | Yes | No | No | No | Pending Phase 1 approval |
+| **Phase 0** | Cross-platform CLI (`src/triage/cli.py`) | Yes | Yes | Yes | Yes | `check-env`, `validate-configs`, and `purge-data` verified exit 0; `reproduce` and `serve` verified exit 2 with honest not-implemented notice. |
+| **Phase 0** | Modular `src/triage/*` package layout skeletons | Yes | Yes | Yes | Yes | Subpackage layouts verified; `security/` and `db/` implemented in Phase 1; remaining packages pending Phases 2–4. |
+| **Phase 1** | Security controls C1–C8 (`src/triage/security/`) | Yes | Yes | Yes | Yes | C1 NFKC/bidi/length (413), C2 HMAC-SHA256 + persistent replay (401/409), C3 markdown-it-py (`html=False`) + nh3 + strict CSP middleware, C4 dual-parser SSRF allowlist + `Host` header check + non-overridable `follow_redirects=False`, C5 SHA-256 manifest + zero pickle/joblib, C6 PII/secret scrub + `SafeLogFilter`, C7 dry-run + zero GitHub writes, C8 prompt-injection & keyword-stuffing guardrails. Note: DNS rebinding / proxy-layer resolution is outside URL-layer validation and disclosed explicitly. |
+| **Phase 1** | SQLAlchemy 2.0-style ORM + SQLite WAL & immutable audit log (`src/triage/db/`) | Yes | Yes | Yes | Yes | WAL (`wal`), `foreign_keys=1`, `recursive_triggers=1`, `busy_timeout=5000`, `synchronous=NORMAL`, SQLite `BEFORE UPDATE`/`BEFORE DELETE` triggers + `ON DELETE RESTRICT` blocking direct SQL `UPDATE`/`DELETE`/`INSERT OR REPLACE`, ORM mutations, and parent-issue cascade deletes on `audit_overrides`; `purge-data` CLI verified. Installed `SQLAlchemy 2.1.10` satisfies `sqlalchemy>=2.0.36` with zero deprecation warnings under `-W always`. |
 | **Phase 2** | S1 public benchmark license/schema/leakage audit (pre-download gate) | Yes | No | No | No | **Mandatory gate before downloading S1** |
 | **Phase 2** | GraphQL v4 checkpointed collector & REST single-repo importer (`src/triage/collect/`) | Yes | No | No | No | Pending Phase 2; GraphQL requires `GITHUB_TOKEN` |
 | **Phase 2** | Cleaning funnel, trace collapse, `text_raw`/`text_stripped`, 2D frozen splits (`src/triage/clean/`) | Yes | No | No | No | Pending Phase 2 |

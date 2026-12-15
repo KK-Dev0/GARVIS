@@ -1,7 +1,9 @@
-# DOOMSNIGHT — Open-Source GitHub Issue Auto-Triage
+# GARVIS — GitHub Automated Repository Validation & Intelligence System
 
-> **Status: Phase 0 (Foundation & Environment Bootstrap)**  
-> This repository is under staged, verification-gated implementation against `Doomsnight_Issue_Triage_Omega_Roadmap_v4.txt`. See [docs/STATUS.md](docs/STATUS.md) for the exact breakdown of Specified, Implemented, Tested, Verified, and Pending components.
+**Your Repository. Our Intelligence.**
+
+> **Status: Phase 1 Final Audit Complete (Security Core & SQLite WAL Persistence)**  
+> Built for the **Doomsnight ML Sprint 2026** (Tier 3 — Problem 03: Open-Source GitHub Issue Auto-Triage) under staged, verification-gated execution against `Doomsnight_Issue_Triage_Omega_Roadmap_v4.txt` (Blueprint v4.0). See [docs/STATUS.md](docs/STATUS.md) for the exact breakdown of Specified, Implemented, Tested, Verified, and Pending components.
 
 ## One-Sentence Architecture Pitch
 

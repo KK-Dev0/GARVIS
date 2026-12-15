@@ -5,12 +5,12 @@ build-backend = "hatchling.build"
 [project]
 name = "doomsnight-issue-triage"
 version = "0.1.0"
-description = "DOOMSNIGHT — Calibrated, deterministic, CPU-quantized open-source GitHub issue auto-triage platform."
+description = "GARVIS (GitHub Automated Repository Validation & Intelligence System) — Your Repository. Our Intelligence. Calibrated, deterministic, CPU-quantized GitHub issue auto-triage platform."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = { text = "MIT" }
 authors = [
-  { name = "DOOMSNIGHT Engineering" },
+  { name = "GARVIS Engineering" },
 ]
 dependencies = [
   "fastapi>=0.115.0",
