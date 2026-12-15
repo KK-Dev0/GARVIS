@@ -4,7 +4,7 @@
 **Tagline:** *Your Repository. Our Intelligence.*  
 **Competition Context:** Doomsnight ML Sprint 2026 (Tier 3, Problem 03)  
 **Authoritative Specification:** `Doomsnight_Issue_Triage_Omega_Roadmap_v4.txt` (Blueprint v4.0)  
-**Last Updated:** 2026-12-15 (Phase 1 Final Audit)
+**Last Updated:** 2026-12-15 (SQLAlchemy 2.0.59 Alignment + S1 Yield Audit & S2 Collector)
 
 Status definitions used strictly across this repository:
 1. **Specified** — Defined in Blueprint v4.0 / approved architecture.
@@ -27,10 +27,10 @@ Status definitions used strictly across this repository:
 | **Phase 0** | Cross-platform CLI (`src/triage/cli.py`) | Yes | Yes | Yes | Yes | `check-env`, `validate-configs`, and `purge-data` verified exit 0; `reproduce` and `serve` verified exit 2 with honest not-implemented notice. |
 | **Phase 0** | Modular `src/triage/*` package layout skeletons | Yes | Yes | Yes | Yes | Subpackage layouts verified; `security/` and `db/` implemented in Phase 1; remaining packages pending Phases 2–4. |
 | **Phase 1** | Security controls C1–C8 (`src/triage/security/`) | Yes | Yes | Yes | Yes | C1 NFKC/bidi/length (413), C2 HMAC-SHA256 + persistent replay (401/409), C3 markdown-it-py (`html=False`) + nh3 + strict CSP middleware, C4 dual-parser SSRF allowlist + `Host` header check + non-overridable `follow_redirects=False`, C5 SHA-256 manifest + zero pickle/joblib, C6 PII/secret scrub + `SafeLogFilter`, C7 dry-run + zero GitHub writes, C8 prompt-injection & keyword-stuffing guardrails. Note: DNS rebinding / proxy-layer resolution is outside URL-layer validation and disclosed explicitly. |
-| **Phase 1** | SQLAlchemy 2.0-style ORM + SQLite WAL & immutable audit log (`src/triage/db/`) | Yes | Yes | Yes | Yes | WAL (`wal`), `foreign_keys=1`, `recursive_triggers=1`, `busy_timeout=5000`, `synchronous=NORMAL`, SQLite `BEFORE UPDATE`/`BEFORE DELETE` triggers + `ON DELETE RESTRICT` blocking direct SQL `UPDATE`/`DELETE`/`INSERT OR REPLACE`, ORM mutations, and parent-issue cascade deletes on `audit_overrides`; `purge-data` CLI verified. Installed `SQLAlchemy 2.1.10` satisfies `sqlalchemy>=2.0.36` with zero deprecation warnings under `-W always`. |
-| **Phase 2** | S1 public benchmark license/schema/leakage audit (pre-download gate) | Yes | No | No | No | **Mandatory gate before downloading S1** |
-| **Phase 2** | GraphQL v4 checkpointed collector & REST single-repo importer (`src/triage/collect/`) | Yes | No | No | No | Pending Phase 2; GraphQL requires `GITHUB_TOKEN` |
-| **Phase 2** | Cleaning funnel, trace collapse, `text_raw`/`text_stripped`, 2D frozen splits (`src/triage/clean/`) | Yes | No | No | No | Pending Phase 2 |
+| **Phase 1** | SQLAlchemy 2.0.x ORM + SQLite WAL & immutable audit log (`src/triage/db/`) | Yes | Yes | Yes | Yes | Aligned to `sqlalchemy>=2.0.36,<2.1` (`db6672c`); `.venv` downgraded to `sqlalchemy==2.0.59` + `greenlet==3.5.6` on `D:`. WAL (`wal`), `foreign_keys=1`, `recursive_triggers=1`, `busy_timeout=5000`, `BEFORE UPDATE`/`BEFORE DELETE` triggers + `ON DELETE RESTRICT`, `purge-data` CLI verified with 0 regressions. |
+| **Phase 2** | S1 public benchmark license/schema/leakage audit (`open-index/open-github-issues`, `data/issues/` only) | Yes | Yes | Yes | Yes | Downloaded 17 Parquet files (`389.60 MB`) to `D:`, 100% SHA-256 verified against HF LFS OIDs; cleaned to `59.19 MB` (`98,413` issues, 0 forbidden `t>0` cols); **STOPPED before split freezing** due to per-repo single-class confounding under unmodified `data/label_map.yaml` and 17 < 35–50 repo target. |
+| **Phase 2** | S2 GraphQL v4 checkpointed collector (`src/triage/collect/graphql_collector.py`) | Yes | Yes | Yes | Yes | Built with `HardenedGitHubClient` (C4+C7 read-only query, zero `t>0` fields), `__typename=="Issue"`, bot filter, atomic per-repo JSON cursors, `rateLimit.remaining` pause, exponential backoff; authenticated collection strictly disabled by default. Verified via mocked transport tests. |
+| **Phase 2** | Cleaning funnel, trace collapse, `text_raw`/`text_stripped`, 2D frozen splits (`src/triage/clean/`) | Yes | Partial | Partial | No | S1 PR/bot/C1/C6 cleaning & `t>0` stripping implemented in `s1_open_github.py`; trace collapse, `text_stripped`, pre-split near-dedup, and `frozen_splits.json` **awaiting approval** after S1 yield audit. |
 | **Phase 2** | Offline curated demo dataset (`data/sample/demo_issues.jsonl`) | Yes | No | No | No | Pending Phase 2 (strictly separated from train/test) |
 | **Phase 3** | Unified `BAAI/bge-small-en-v1.5` int8 ONNX embedder (`src/triage/features/`) | Yes | No | No | No | Pending Phase 3 |
 | **Phase 3** | Model ladder M0, M1 (`safetensors`), M2, M4 (5-fold OOF stacker, gated at `p < 0.05`) | Yes | No | No | No | Pending Phase 3; zero `pickle`/`joblib` |
