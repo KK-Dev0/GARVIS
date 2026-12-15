@@ -1,0 +1,104 @@
+schema_version: "1.0"
+levels: ["P0", "P1", "P2", "P3"]
+
+allowed_t0_features:
+  - "oof_prob_bug"
+  - "oof_prob_feature"
+  - "oof_prob_documentation"
+  - "oof_prob_question"
+  - "severity_lexicon_score"
+  - "has_traceback"
+  - "log_line_count"
+  - "reproducibility_score"
+  - "security_intent_flag"
+  - "char_len"
+
+forbidden_post_creation_features:
+  - "comments"
+  - "comment_count"
+  - "reactions"
+  - "reaction_count"
+  - "closed_at"
+  - "close_time_hours"
+  - "author_association"
+  - "author_login"
+  - "username"
+  - "assignees"
+  - "milestone"
+  - "updated_at"
+
+severity_lexicon:
+  critical_terms:
+    - "data loss"
+    - "data corruption"
+    - "remote code execution"
+    - "rce"
+    - "auth bypass"
+    - "authentication bypass"
+    - "segfault"
+    - "segmentation fault"
+    - "crash"
+    - "deadlock"
+    - "production outage"
+    - "kernel panic"
+  high_terms:
+    - "regression"
+    - "memory leak"
+    - "infinite loop"
+    - "unhandled exception"
+    - "500 internal server error"
+    - "broken build"
+    - "fails to start"
+    - "cannot install"
+  negation_prefixes:
+    - "no "
+    - "not "
+    - "never "
+    - "without "
+    - "doesn't "
+    - "does not "
+    - "isn't "
+    - "is not "
+    - "cannot reproduce "
+
+security_intent_patterns:
+  - "cve-"
+  - "cwe-"
+  - "rce"
+  - "remote code execution"
+  - "xss"
+  - "cross-site scripting"
+  - "sqli"
+  - "sql injection"
+  - "auth bypass"
+  - "authentication bypass"
+  - "privilege escalation"
+  - "ssrf"
+  - "csrf"
+  - "path traversal"
+  - "arbitrary file read"
+  - "deserialization"
+
+guardrails:
+  security_with_trace_min_level: "P1"
+  uncorroborated_keyword_max_level: "P1"
+  min_corroboration_signals_for_p0: 2
+  security_advisory_badge: "Private Security Advisory Recommended"
+
+duplicate_detection:
+  cosine_threshold: 0.82
+  top_k: 3
+
+completeness_checklist:
+  - key: "repro_steps"
+    label: "Steps to reproduce"
+  - key: "version"
+    label: "Package or application version"
+  - key: "os_environment"
+    label: "Operating system / runtime environment"
+  - key: "expected_vs_actual"
+    label: "Expected vs. actual behavior"
+  - key: "logs_or_trace"
+    label: "Relevant logs, error output, or stack trace"
+
+dry_run_reply_notice: "DRY-RUN MODE: Copyable draft reply only. Automatic GitHub posting is disabled."

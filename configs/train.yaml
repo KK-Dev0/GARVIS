@@ -1,0 +1,77 @@
+schema_version: "1.0"
+seeds: [42, 1337, 2026]
+
+serialization_policy:
+  zero_pickle: true
+  zero_joblib: true
+  allowed_artifact_extensions:
+    - ".onnx"
+    - ".safetensors"
+    - ".json"
+  manifest_path: "results/manifest.json"
+  hash_algorithm: "sha256"
+
+embedder:
+  model_id: "BAAI/bge-small-en-v1.5"
+  pooling: "cls"
+  l2_normalize: true
+  quantization: "int8"
+  max_length: 256
+  embedding_dim: 384
+  onnx_threads: 2
+
+models:
+  m0:
+    name: "M0 Majority + Deterministic Keyword Floor"
+    type: "rule_baseline"
+  m1:
+    name: "M1 Word(1-2)+Char(3-5) TF-IDF + Class-Weighted Logistic Regression"
+    type: "tfidf_logreg"
+    runtime_fallback: true
+    word_ngram_range: [1, 2]
+    char_ngram_range: [3, 5]
+    max_word_features: 25000
+    max_char_features: 25000
+    class_weight_mode: "inverse_sqrt"
+  m2:
+    name: "M2 Frozen BGE-Small ONNX + Class-Weighted Logistic Regression"
+    type: "embedding_logreg"
+    class_weight_mode: "inverse_sqrt"
+  m3:
+    name: "M3 Fine-Tuned DistilRoBERTa-Base (int8 ONNX)"
+    type: "transformer_onnx"
+    pretrained_model_id: "distilroberta-base"
+    execution_target: "colab_t4_gpu"
+    max_length: 256
+    head_tokens: 192
+    tail_tokens: 64
+    label_smoothing: 0.05
+    learning_rate: 2.0e-5
+    early_stopping_metric: "val_select_macro_f1"
+    quantization: "int8"
+    onnx_opset: 14
+  m4:
+    name: "M4 5-Fold GroupKFold OOF Stacking Meta-Learner"
+    type: "oof_stacker_logreg"
+    cv_folds: 5
+    cv_strategy: "GroupKFold"
+    retention_p_value_threshold: 0.05
+    paired_bootstrap_samples: 1000
+
+calibration:
+  method: "temperature_scaling"
+  fit_split: "val_cal"
+  target_accepted_precision: 0.90
+  secondary_class_min_probability: 0.25
+  non_english_abstention_penalty: 0.15
+  ece_bins: 15
+
+selection_constraints:
+  selection_split: "val_select"
+  primary_text_column: "text_stripped"
+  primary_metric: "macro_f1"
+  max_total_onnx_size_mb: 150.0
+  max_cpu_p95_latency_ms: 300.0
+  max_runtime_ram_gb: 1.1
+  occlusion_max_variants: 24
+  occlusion_target_cpu_ms: 45.0

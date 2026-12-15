@@ -1,0 +1,97 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "doomsnight-issue-triage"
+version = "0.1.0"
+description = "DOOMSNIGHT — Calibrated, deterministic, CPU-quantized open-source GitHub issue auto-triage platform."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "MIT" }
+authors = [
+  { name = "DOOMSNIGHT Engineering" },
+]
+dependencies = [
+  "fastapi>=0.115.0",
+  "httpx>=0.27.2",
+  "jinja2>=3.1.4",
+  "markdown-it-py>=3.0.0",
+  "nh3>=0.2.19",
+  "pydantic>=2.10.0",
+  "pydantic-settings>=2.6.0",
+  "python-multipart>=0.0.17",
+  "pyyaml>=6.0.2",
+  "sqlalchemy>=2.0.36",
+  "uvicorn>=0.32.0",
+]
+
+[project.optional-dependencies]
+ml = [
+  "lightgbm>=4.5.0",
+  "numpy>=1.26.4",
+  "onnxruntime>=1.19.2",
+  "pandas>=2.2.3",
+  "pyarrow>=17.0.0",
+  "safetensors>=0.4.5",
+  "scikit-learn>=1.5.2",
+  "scipy>=1.14.0",
+  "tokenizers>=0.20.0",
+]
+dev = [
+  "bandit[toml]>=1.7.10",
+  "hypothesis>=6.115.0",
+  "pytest>=8.3.0",
+  "ruff>=0.7.0",
+]
+e2e = [
+  "playwright>=1.48.0",
+]
+all = [
+  "doomsnight-issue-triage[ml,dev,e2e]",
+]
+
+[project.scripts]
+triage = "triage.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/triage"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+  "E",   # pycodestyle errors
+  "W",   # pycodestyle warnings
+  "F",   # pyflakes
+  "I",   # isort
+  "B",   # flake8-bugbear
+  "UP",  # pyupgrade
+  "S",   # flake8-bandit security checks
+  "SIM", # flake8-simplify
+]
+ignore = [
+  "S101", # assert is standard in tests (handled per-file below too)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101", "S105", "S106"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers"]
+markers = [
+  "unit: fast unit tests",
+  "api: FastAPI endpoint tests",
+  "adversarial: security and adversarial defense tests",
+  "golden: golden-file regression tests",
+  "e2e: Playwright browser and accessibility tests",
+]
+
+[tool.bandit]
+targets = ["src/triage"]
+skips = []

@@ -1,0 +1,56 @@
+schema_version: "1.0"
+
+ingestion:
+  allowed_graphql_typename: "Issue"
+  domains:
+    - "ml_ai"
+    - "web_frameworks"
+    - "cli_devtools"
+    - "cloud_infra"
+    - "docs_heavy"
+  min_target_repos: 35
+  max_target_repos: 50
+  train_max_issues_per_repo: 500
+  bot_login_patterns:
+    - "[bot]"
+    - "dependabot"
+    - "renovate"
+    - "github-actions"
+    - "codecov"
+    - "mergify"
+
+sanitization_limits:
+  min_word_count: 3
+  max_title_chars: 300
+  max_body_chars: 20000
+  normalize_unicode: "NFKC"
+
+code_collapse:
+  placeholder: "[CODE]"
+  keep_top_error_lines: 2
+  keep_bottom_error_lines: 2
+
+deduplication:
+  exact_hash_algorithm: "sha256"
+  near_duplicate_cosine_threshold: 0.95
+
+splits:
+  random_seed: 42
+  dev_repo_fraction: 0.85
+  test_repo_fraction: 0.15
+  temporal_cutoff_days: 60
+  target_overall_fractions:
+    train_repos: 0.65
+    val_cal: 0.10
+    val_select: 0.10
+    test_repos: 0.15
+
+template_strip_patterns:
+  - "^\\s*\\[(?:bug|feature|enhancement|docs?|documentation|question|support)\\]\\s*:?\\s*"
+  - "(?im)^#{1,6}\\s*(?:describe the bug|bug description|feature request|is your feature request related to a problem\\??|documentation issue|question)\\s*$"
+  - "(?im)^(?:bug report|feature request|documentation|question)\\s*:\\s*"
+
+gold_audit:
+  target_issue_count: 150
+  blind_reannotation_subset: 50
+  reannotation_gap_hours: 24

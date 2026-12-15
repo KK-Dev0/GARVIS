@@ -1,0 +1,29 @@
+classes: [bug, feature, documentation, question]
+precedence: [bug, documentation, feature, question]
+mapping:
+  bug:
+    - "bug"
+    - "type: bug"
+    - "kind/bug"
+    - "defect"
+    - "crash"
+    - "regression"
+  feature:
+    - "enhancement"
+    - "feature"
+    - "feature request"
+    - "type: feature"
+    - "kind/feature"
+    - "improvement"
+  documentation:
+    - "documentation"
+    - "docs"
+    - "type: docs"
+    - "kind/documentation"
+    - "typo"
+  question:
+    - "question"
+    - "help wanted"
+    - "support"
+    - "type: question"
+    - "usage"

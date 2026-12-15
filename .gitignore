@@ -1,0 +1,38 @@
+# Local Python virtual environments & D:-drive tool/cache isolation
+.venv/
+.cache/
+.tools/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Testing, linting, coverage
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+htmlcov/
+
+# Local secrets & runtime SQLite WAL state
+.env
+.env.local
+/data/runtime/
+*.db
+*.db-wal
+*.db-shm
+
+# Large raw/processed corpora & downloaded model weights (tracked via manifest/splits)
+/data/raw/
+/data/processed/
+/data/checkpoints/
+/models/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

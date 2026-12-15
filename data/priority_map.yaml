@@ -1,0 +1,9 @@
+levels: [P0, P1, P2, P3]
+mapping:
+  P0: ["p0", "priority: critical", "severity: critical", "blocker", "urgent", "security"]
+  P1: ["p1", "priority: high", "severity: high", "important", "major"]
+  P2: ["p2", "priority: medium", "priority: normal", "severity: medium"]
+  P3: ["p3", "priority: low", "severity: low", "minor", "trivial", "nit"]
+guardrails:
+  security_with_trace_min_level: "P1"
+  uncorroborated_keyword_max_level: "P1"
