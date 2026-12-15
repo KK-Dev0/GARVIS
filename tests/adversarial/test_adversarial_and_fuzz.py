@@ -7,10 +7,12 @@ import sqlite3
 from html.parser import HTMLParser
 from pathlib import Path
 
+import httpx
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from triage.collect import GitHubGraphQLCollector, checkpoint_path_for_repo, provenance_path_for_s2
 from triage.db import (
     create_session_factory,
     create_sqlite_engine,
@@ -243,3 +245,96 @@ def test_adversarial_end_to_end_persistence_stores_zero_raw_secrets_bidi_or_xss(
             conn.close()
     finally:
         engine.dispose()
+
+
+def test_adversarial_s2_collector_never_leaks_token_in_errors_or_provenance(
+    tmp_path: Path,
+) -> None:
+    """Adversarial check: echoed tokens in API errors are scrubbed from checkpoint/provenance."""
+    fake_token = "ghp_AdversarialSecretToken1234567890abcd"
+
+    def hostile_handler(request: httpx.Request) -> httpx.Response:
+        # Hostile/buggy upstream echoing bearer token in error payload
+        return httpx.Response(
+            401,
+            text=f"Bad credentials for token {fake_token} from 10.20.30.40",
+        )
+
+    collector = GitHubGraphQLCollector(
+        checkpoint_dir=tmp_path / "cp",
+        output_dir=tmp_path / "out",
+        token=fake_token,
+        allow_authenticated_collection=True,
+        transport=httpx.MockTransport(hostile_handler),
+        sleep_fn=lambda _s: None,
+    )
+
+    with pytest.raises(httpx.HTTPStatusError):
+        collector.collect_repository("org/repo")
+
+    cp_text = checkpoint_path_for_repo(tmp_path / "cp", "org", "repo").read_text(encoding="utf-8")
+    prov_text = provenance_path_for_s2(tmp_path / "out").read_text(encoding="utf-8")
+    for blob in (cp_text, prov_text):
+        assert fake_token not in blob
+        assert "10.20.30.40" not in blob
+        assert '"incomplete_pagination": true' in blob
+        assert '"stopped_reason": "api_error"' in blob
+
+
+def test_adversarial_s2_collector_blocks_ssrf_slug_and_recovers_corrupted_jsonl(
+    tmp_path: Path,
+) -> None:
+    """Adversarial check: reject malicious repo slugs and survive crash-truncated JSONL lines."""
+    out_dir = tmp_path / "out"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    # Pre-seed a crash-truncated trailing line alongside one valid record
+    (out_dir / "org__repo.jsonl").write_text(
+        '{"node_id":"I_1","database_id":1,"issue_number":1}\n{"truncated_partial_json',
+        encoding="utf-8",
+    )
+
+    def ok_handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "data": {
+                    "rateLimit": {"remaining": 4900, "cost": 1, "resetAt": "2026-12-16T03:00:00Z"},
+                    "repository": {
+                        "issues": {
+                            "pageInfo": {"hasNextPage": False, "endCursor": "END"},
+                            "nodes": [
+                                {
+                                    "__typename": "Issue",
+                                    "id": "I_1",
+                                    "databaseId": 1,
+                                    "number": 1,
+                                    "title": "Duplicate of valid row",
+                                    "body": "Should be deduplicated",
+                                    "createdAt": "2026-05-01T00:00:00Z",
+                                    "author": {"login": "alice"},
+                                    "labels": {"pageInfo": {"hasNextPage": False}, "nodes": []},
+                                }
+                            ],
+                        }
+                    },
+                }
+            },
+        )
+
+    collector = GitHubGraphQLCollector(
+        checkpoint_dir=tmp_path / "cp",
+        output_dir=out_dir,
+        token="mock-token",
+        allow_authenticated_collection=True,
+        transport=httpx.MockTransport(ok_handler),
+        sleep_fn=lambda _s: None,
+    )
+
+    for bad_slug in ("../etc/passwd", "org/repo?evil=1", "org/repo#frag", "http://127.0.0.1/a"):
+        with pytest.raises(SSRFViolationError):
+            collector.collect_repository(bad_slug)
+
+    cp = collector.collect_repository("org/repo")
+    assert cp.corrupted_existing_lines == 1
+    assert cp.skipped_duplicates == 1
+    assert cp.issues_collected == 0

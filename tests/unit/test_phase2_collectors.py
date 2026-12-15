@@ -15,17 +15,21 @@ import pytest
 from triage.collect import (
     FORBIDDEN_POST_CREATION_COLUMNS,
     ISSUES_GRAPHQL_QUERY,
+    PROTOCOL_T1_END_PRIMARY_UTC,
+    PROTOCOL_T1_SPLIT_PRIMARY_UTC,
     CollectorAuthDisabledError,
     CollectorRateLimitPauseError,
     GitHubGraphQLCollector,
     audit_and_clean_s1,
     build_default_s2_collector,
+    classify_protocol_t1_partition,
     download_s1_issues_parquet,
     load_checkpoint,
     map_labels_strict,
+    provenance_path_for_s2,
 )
 from triage.config import AppSettings, load_all_configs
-from triage.security import is_read_only_graphql_query
+from triage.security import compute_file_sha256, is_read_only_graphql_query
 
 pytestmark = pytest.mark.unit
 
@@ -325,8 +329,21 @@ def test_s2_graphql_collector_query_is_strictly_read_only_and_disabled_by_defaul
 ) -> None:
     # C7 invariant: S2 GraphQL query must pass read-only query check
     assert is_read_only_graphql_query(ISSUES_GRAPHQL_QUERY) is True
-    for forbidden_field in ("comments", "reactions", "closedAt", "authorAssociation"):
+    for forbidden_field in (
+        "comments",
+        "reactions",
+        "closedAt",
+        "updatedAt",
+        "stateReason",
+        "authorAssociation",
+        "assignees",
+        "milestone",
+        "locked",
+    ):
         assert forbidden_field not in ISSUES_GRAPHQL_QUERY
+    # Creation-time node_id and label truncation pageInfo must be requested
+    assert "id\n" in ISSUES_GRAPHQL_QUERY
+    assert "labels(first: 20)" in ISSUES_GRAPHQL_QUERY
 
     # Default collector keeps authenticated collection DISABLED
     default_collector = build_default_s2_collector(
@@ -462,3 +479,325 @@ def test_s2_graphql_collector_checkpoint_resume_filtering_and_rate_limit(tmp_pat
     first_rec = json.loads(lines[0])
     assert "author" not in first_rec
     assert first_rec["issue_number"] == 10
+    assert first_rec["protocol_t1_partition"] == "primary_temporal_window"
+    assert first_rec["collected_at_utc"]
+
+
+def test_s2_collector_resumable_deduplication_prevents_duplicates_across_retries(
+    tmp_path: Path,
+) -> None:
+    """Enhancement 1: Retrying an overlapping page must never write duplicate JSONL rows."""
+    out_dir = tmp_path / "out"
+    cp_dir = tmp_path / "cp"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    # Simulate an interrupted previous run that persisted issue #10 (db=101, node=I_10)
+    # before crashing prior to saving the checkpoint cursor.
+    existing_file = out_dir / "org__repo.jsonl"
+    existing_file.write_text(
+        json.dumps(
+            {
+                "repo_full_name": "org/repo",
+                "node_id": "I_10",
+                "database_id": 101,
+                "issue_number": 10,
+                "title": "Existing issue",
+                "body": "Already persisted before crash",
+                "created_at": "2026-05-15T10:00:00Z",
+                "labels": ["bug"],
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "data": {
+                    "rateLimit": {"remaining": 4800, "cost": 1, "resetAt": "2026-12-16T01:00:00Z"},
+                    "repository": {
+                        "issues": {
+                            "pageInfo": {"hasNextPage": False, "endCursor": "END"},
+                            "nodes": [
+                                # Duplicate by node_id / database_id / number -> MUST skip
+                                {
+                                    "__typename": "Issue",
+                                    "id": "I_10",
+                                    "databaseId": 101,
+                                    "number": 10,
+                                    "title": "Existing issue",
+                                    "body": "Already persisted before crash",
+                                    "createdAt": "2026-05-15T10:00:00Z",
+                                    "author": {"login": "alice"},
+                                    "labels": {
+                                        "pageInfo": {"hasNextPage": False},
+                                        "nodes": [{"name": "bug"}],
+                                    },
+                                },
+                                # Duplicate within same GraphQL response -> MUST skip
+                                {
+                                    "__typename": "Issue",
+                                    "id": "I_11",
+                                    "databaseId": 102,
+                                    "number": 11,
+                                    "title": "New unique issue",
+                                    "body": "Unique body text here",
+                                    "createdAt": "2026-05-14T10:00:00Z",
+                                    "author": {"login": "bob"},
+                                    "labels": {
+                                        "pageInfo": {"hasNextPage": False},
+                                        "nodes": [{"name": "docs"}],
+                                    },
+                                },
+                                {
+                                    "__typename": "Issue",
+                                    "id": "I_11",
+                                    "databaseId": 102,
+                                    "number": 11,
+                                    "title": "New unique issue",
+                                    "body": "Unique body text here",
+                                    "createdAt": "2026-05-14T10:00:00Z",
+                                    "author": {"login": "bob"},
+                                    "labels": {
+                                        "pageInfo": {"hasNextPage": False},
+                                        "nodes": [{"name": "docs"}],
+                                    },
+                                },
+                            ],
+                        }
+                    },
+                }
+            },
+        )
+
+    collector = GitHubGraphQLCollector(
+        checkpoint_dir=cp_dir,
+        output_dir=out_dir,
+        token="mock-test-token",
+        allow_authenticated_collection=True,
+        transport=httpx.MockTransport(handler),
+        sleep_fn=lambda _s: None,
+    )
+    cp = collector.collect_repository("org/repo")
+    assert cp.completed is True
+    assert cp.incomplete_pagination is False
+    assert cp.issues_collected == 1
+    assert cp.skipped_duplicates == 2
+
+    lines = existing_file.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 2
+    numbers = [json.loads(ln)["issue_number"] for ln in lines]
+    assert numbers == [10, 11]
+
+
+def test_s2_collector_provenance_truncation_missing_fields_and_sha256(tmp_path: Path) -> None:
+    """Enhancement 2: Track label truncation, missing fields, transient API errors, and SHA-256."""
+    attempts = {"count": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        attempts["count"] += 1
+        if attempts["count"] == 1:
+            return httpx.Response(503, text="Upstream service temporarily unavailable")
+        return httpx.Response(
+            200,
+            json={
+                "data": {
+                    "rateLimit": {"remaining": 4700, "cost": 1, "resetAt": "2026-12-16T02:00:00Z"},
+                    "repository": {
+                        "issues": {
+                            "pageInfo": {"hasNextPage": True, "endCursor": "CUR_1"},
+                            "nodes": [
+                                {
+                                    "__typename": "Issue",
+                                    "id": "I_TRUNC",
+                                    "databaseId": 201,
+                                    "number": 21,
+                                    "title": "Issue with >20 labels",
+                                    "body": "Valid body content",
+                                    "createdAt": "2026-05-10T12:00:00Z",
+                                    "author": {"login": "alice"},
+                                    "labels": {
+                                        "pageInfo": {"hasNextPage": True},
+                                        "nodes": [{"name": "bug"}],
+                                    },
+                                },
+                                {
+                                    "__typename": "Issue",
+                                    "id": None,
+                                    "databaseId": 202,
+                                    "number": 22,
+                                    "title": "Issue with missing body and timestamp",
+                                    "body": None,
+                                    "createdAt": None,
+                                    "author": {"login": "bob"},
+                                    "labels": {
+                                        "pageInfo": {"hasNextPage": False},
+                                        "nodes": [{"name": "question"}],
+                                    },
+                                },
+                            ],
+                        }
+                    },
+                }
+            },
+        )
+
+    collector = GitHubGraphQLCollector(
+        checkpoint_dir=tmp_path / "cp",
+        output_dir=tmp_path / "out",
+        token="mock-test-token",
+        allow_authenticated_collection=True,
+        transport=httpx.MockTransport(handler),
+        sleep_fn=lambda _s: None,
+    )
+    cp = collector.collect_repository("org/repo", max_pages=1)
+    # Stopped due to max_pages while hasNextPage=True -> incomplete_pagination=True
+    assert cp.completed is False
+    assert cp.incomplete_pagination is True
+    assert cp.stopped_reason == "max_pages_reached"
+    assert cp.labels_truncated_count == 1
+    assert cp.missing_fields_records == 1
+    assert cp.missing_fields_breakdown == {"node_id": 1, "created_at": 1, "body": 1}
+    assert cp.unknown_timestamp_issues == 1
+    assert len(cp.api_errors) == 1
+    assert cp.api_errors[0]["status_code"] == 503
+    assert cp.api_errors[0]["kind"] == "http_transient"
+
+    out_jsonl = tmp_path / "out" / "org__repo.jsonl"
+    recs = [json.loads(ln) for ln in out_jsonl.read_text(encoding="utf-8").splitlines()]
+    assert len(recs) == 2
+    assert recs[0]["labels_truncated"] is True
+    assert recs[0]["missing_fields"] == []
+    assert recs[1]["missing_fields"] == ["node_id", "created_at", "body"]
+    assert recs[1]["protocol_t1_partition"] == "unknown_timestamp"
+
+    prov_path = provenance_path_for_s2(tmp_path / "out")
+    assert prov_path.is_file()
+    prov = json.loads(prov_path.read_text(encoding="utf-8"))
+    entry = prov["repositories"]["org/repo"]
+    assert entry["raw_jsonl_sha256"] == compute_file_sha256(out_jsonl)
+    assert entry["incomplete_pagination"] is True
+    assert entry["labels_truncated_count"] == 1
+    assert entry["api_error_count"] == 1
+
+
+def test_s2_collector_protocol_t1_horizon_tagging_and_stop_before_boundary(
+    tmp_path: Path,
+) -> None:
+    """Enhancement 3: Tag primary vs future-drift partitions and stop cleanly at stop_before_utc."""
+    assert (
+        classify_protocol_t1_partition(datetime(2026, 7, 1, 0, 0, tzinfo=UTC))
+        == "future_drift_post_horizon"
+    )
+    assert classify_protocol_t1_partition(PROTOCOL_T1_END_PRIMARY_UTC) == "primary_temporal_window"
+    assert (
+        classify_protocol_t1_partition(PROTOCOL_T1_SPLIT_PRIMARY_UTC) == "primary_temporal_window"
+    )
+    assert (
+        classify_protocol_t1_partition(datetime(2026, 4, 4, 20, 1, 14, tzinfo=UTC))
+        == "primary_historical"
+    )
+    assert classify_protocol_t1_partition(None) == "unknown_timestamp"
+
+    calls = {"pages": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["pages"] += 1
+        return httpx.Response(
+            200,
+            json={
+                "data": {
+                    "rateLimit": {"remaining": 4900, "cost": 1, "resetAt": "2026-12-16T02:00:00Z"},
+                    "repository": {
+                        "issues": {
+                            "pageInfo": {"hasNextPage": True, "endCursor": "OLDER_PAGE"},
+                            "nodes": [
+                                {
+                                    "__typename": "Issue",
+                                    "id": "I_FUTURE",
+                                    "databaseId": 301,
+                                    "number": 31,
+                                    "title": "Post-June future drift issue",
+                                    "body": "Created after 2026-06-03",
+                                    "createdAt": "2026-08-15T10:00:00Z",
+                                    "author": {"login": "alice"},
+                                    "labels": {
+                                        "pageInfo": {"hasNextPage": False},
+                                        "nodes": [{"name": "bug"}],
+                                    },
+                                },
+                                {
+                                    "__typename": "Issue",
+                                    "id": "I_T1_WIN",
+                                    "databaseId": 302,
+                                    "number": 32,
+                                    "title": "Primary 60d temporal issue",
+                                    "body": "Inside synchronized window",
+                                    "createdAt": "2026-05-01T10:00:00Z",
+                                    "author": {"login": "bob"},
+                                    "labels": {
+                                        "pageInfo": {"hasNextPage": False},
+                                        "nodes": [{"name": "docs"}],
+                                    },
+                                },
+                                {
+                                    "__typename": "Issue",
+                                    "id": "I_HIST",
+                                    "databaseId": 303,
+                                    "number": 33,
+                                    "title": "Historical issue crossing stop_before",
+                                    "body": "Retained cleanly without silent drop",
+                                    "createdAt": "2024-12-15T10:00:00Z",
+                                    "author": {"login": "carol"},
+                                    "labels": {
+                                        "pageInfo": {"hasNextPage": False},
+                                        "nodes": [{"name": "question"}],
+                                    },
+                                },
+                            ],
+                        }
+                    },
+                }
+            },
+        )
+
+    collector = GitHubGraphQLCollector(
+        checkpoint_dir=tmp_path / "cp",
+        output_dir=tmp_path / "out",
+        token="mock-test-token",
+        allow_authenticated_collection=True,
+        transport=httpx.MockTransport(handler),
+        sleep_fn=lambda _s: None,
+    )
+
+    # Misconfigured stop_before_utc inside the mandatory 60d window MUST fail closed
+    with pytest.raises(ValueError, match="truncate the mandatory Protocol T1"):
+        collector.collect_repository(
+            "org/repo",
+            stop_before_utc=datetime(2026, 5, 1, 0, 0, tzinfo=UTC),
+        )
+
+    cp = collector.collect_repository(
+        "org/repo",
+        max_pages=10,
+        stop_before_utc=datetime(2025, 1, 1, 0, 0, tzinfo=UTC),
+    )
+    # Must stop cleanly after page 1 because oldest timestamp (2024-12-15) < 2025-01-01
+    assert calls["pages"] == 1
+    assert cp.completed is True
+    assert cp.incomplete_pagination is False
+    assert cp.stopped_reason == "reached_stop_before_utc"
+    assert cp.future_drift_issues == 1
+    assert cp.primary_temporal_window_issues == 1
+    assert cp.primary_historical_issues == 1
+
+    recs = [
+        json.loads(ln)
+        for ln in (tmp_path / "out" / "org__repo.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert [r["protocol_t1_partition"] for r in recs] == [
+        "future_drift_post_horizon",
+        "primary_temporal_window",
+        "primary_historical",
+    ]

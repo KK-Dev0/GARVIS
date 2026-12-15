@@ -1,14 +1,19 @@
 """S1 OpenGitHub Parquet loader/auditor and S2 checkpointed GitHub GraphQL v4 collector."""
 
 from triage.collect.graphql_collector import (
+    GITHUB_GRAPHQL_ENDPOINT,
     ISSUES_GRAPHQL_QUERY,
+    PROTOCOL_T1_END_PRIMARY_UTC,
+    PROTOCOL_T1_SPLIT_PRIMARY_UTC,
     CollectorAuthDisabledError,
     CollectorRateLimitPauseError,
     GitHubGraphQLCollector,
     RepoCheckpoint,
     build_default_s2_collector,
     checkpoint_path_for_repo,
+    classify_protocol_t1_partition,
     load_checkpoint,
+    provenance_path_for_s2,
     save_checkpoint,
 )
 from triage.collect.s1_open_github import (
@@ -32,8 +37,11 @@ __all__ = [
     "CollectorAuthDisabledError",
     "CollectorRateLimitPauseError",
     "FORBIDDEN_POST_CREATION_COLUMNS",
+    "GITHUB_GRAPHQL_ENDPOINT",
     "GitHubGraphQLCollector",
     "ISSUES_GRAPHQL_QUERY",
+    "PROTOCOL_T1_END_PRIMARY_UTC",
+    "PROTOCOL_T1_SPLIT_PRIMARY_UTC",
     "RemoteParquetEntry",
     "RepoCheckpoint",
     "S1_DATASET_ID",
@@ -43,11 +51,13 @@ __all__ = [
     "build_default_s2_collector",
     "build_strict_alias_lookup",
     "checkpoint_path_for_repo",
+    "classify_protocol_t1_partition",
     "download_s1_issues_parquet",
     "fetch_s1_remote_manifest",
     "is_bot_author",
     "load_checkpoint",
     "map_labels_strict",
     "parse_raw_labels",
+    "provenance_path_for_s2",
     "save_checkpoint",
 ]
