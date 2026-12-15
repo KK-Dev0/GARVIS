@@ -62,16 +62,104 @@ def _make_sample_s1_parquet(path: Path, rows: list[dict[str, object]]) -> None:
     pq.write_table(pa.Table.from_pydict(cols, schema=schema), path)
 
 
-def test_s1_strict_label_mapping_uses_only_unmodified_yaml() -> None:
+def test_s1_strict_label_mapping_enforces_approved_scenario4_taxonomy() -> None:
     label_map = load_all_configs().label_map
+    assert label_map.precedence == ["bug", "documentation", "feature", "question"]
+
+    # Baseline canonical aliases
     assert map_labels_strict(["bug"], label_map) == ("bug", ["bug"])
     assert map_labels_strict(["Enhancement"], label_map) == ("feature", ["feature"])
     assert map_labels_strict(["docs"], label_map) == ("documentation", ["documentation"])
     assert map_labels_strict(["question"], label_map) == ("question", ["question"])
+    assert map_labels_strict(["support"], label_map) == ("question", ["question"])
+    assert map_labels_strict(["usage"], label_map) == ("question", ["question"])
+
     # Precedence order: bug > documentation > feature > question
     assert map_labels_strict(["enhancement", "bug"], label_map) == ("bug", ["bug", "feature"])
-    # Unmapped repo-specific prefixes MUST NOT be guessed or invented
-    assert map_labels_strict(["C-bug", "A-docs", "area/api"], label_map) == (None, [])
+    assert map_labels_strict(["type-feature", "docs"], label_map) == (
+        "documentation",
+        ["documentation", "feature"],
+    )
+    assert map_labels_strict(["docs", "type-bug"], label_map) == ("bug", ["bug", "documentation"])
+
+    # All 19 approved Tier A1 portable aliases must map deterministically (case-insensitive)
+    expected_tier_a1 = {
+        # bug (8)
+        "type-bug": "bug",
+        "C-bug": "bug",
+        "c-bug": "bug",
+        "type/bug": "bug",
+        "type-crash": "bug",
+        "BugReport": "bug",
+        "type/regression": "bug",
+        "crash report": "bug",
+        "class:bug": "bug",
+        # feature (8)
+        "type-feature": "feature",
+        "kind/enhancement": "feature",
+        "FeatureRequest": "feature",
+        "C-feature-request": "feature",
+        "type/feature-request": "feature",
+        "Type: Feature Request": "feature",
+        "new feature": "feature",
+        "class:feature": "feature",
+        # question (3)
+        "type/question": "question",
+        "kind/question": "question",
+        "class:question": "question",
+    }
+    for raw_alias, canonical in expected_tier_a1.items():
+        assert map_labels_strict([raw_alias], label_map) == (canonical, [canonical])
+
+    # `help wanted` MUST NOT map to question (removed under approved Scenario 4)
+    assert map_labels_strict(["help wanted"], label_map) == (None, [])
+    assert map_labels_strict(["Help Wanted"], label_map) == (None, [])
+
+    # Excluded Tier A2 (3), Tier B (ambiguous), and Tier C (rejected) labels MUST stay unmapped
+    excluded_labels = [
+        # Tier A2 (3)
+        ":lady_beetle:  bug",
+        ":sparkles: feature request",
+        "function request",
+        # Tier B representative sample (component, workflow, chore, mixed support/discussion)
+        "kind/support",
+        "module: docs",
+        "area/documentation",
+        "area/docs",
+        "comp-documentation",
+        "A-docs",
+        "document not written",
+        "type: enhancement",
+        "type/enhancement",
+        "type/feature",
+        "type/new-feature",
+        "C-enhancement",
+        "Proposal",
+        "Suggestion",
+        "Experience Enhancement",
+        "module: crash",
+        "module: regression",
+        "unexpected behaviour",
+        "potential bug",
+        "I-ICE",
+        "I-crash",
+        "I-unsound",
+        "kind/flake",
+        "kind/failing-test",
+        "Type: Discussion",
+        "C-discussion",
+        # Tier C (9)
+        "needs documentation",
+        "T-rustdoc",
+        "sig/docs",
+        "type: documentation",
+        "type-documentation",
+        "type/documentation",
+        "question-answered",
+        "closed: question",
+        "Resolution: Support Redirect",
+    ]
+    assert map_labels_strict(excluded_labels, label_map) == (None, [])
 
 
 def test_s1_audit_filters_prs_bots_strips_post_creation_and_scrubs_secrets(tmp_path: Path) -> None:
@@ -151,7 +239,7 @@ def test_s1_audit_filters_prs_bots_strips_post_creation_and_scrubs_secrets(tmp_p
                 "state": "open",
                 "author": "dave",
                 "created_at": now,
-                "labels": json.dumps(["C-bug"]),
+                "labels": json.dumps(["module: docs", "help wanted"]),
                 "comment_count": 0,
                 "locked": False,
             },
