@@ -20,6 +20,14 @@ _SCRUB_RULES: tuple[tuple[str, re.Pattern[str], str], ...] = (
         "[REDACTED_PRIVATE_KEY]",
     ),
     (
+        "private_key_unclosed",
+        re.compile(
+            r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"
+            r"(?:[ \t]*\r?\n(?:[A-Za-z0-9+/=]{16,}[ \t]*\r?\n?)*)?"
+        ),
+        "[REDACTED_PRIVATE_KEY]",
+    ),
+    (
         "github_pat",
         re.compile(r"\bgithub_pat_[A-Za-z0-9_]{22,255}\b"),
         "[REDACTED_GH_PAT]",

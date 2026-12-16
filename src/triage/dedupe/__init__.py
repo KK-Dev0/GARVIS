@@ -1,4 +1,4 @@
-"""Pre-split exact & semantic near-duplicate removal (BP-11) and runtime search."""
+"""Pre-split exact & semantic near-duplicate removal (BP-11)."""
 
 from triage.dedupe.semantic_dedupe import (
     RemovedDuplicateProvenance,
