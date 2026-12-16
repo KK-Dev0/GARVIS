@@ -7,6 +7,10 @@ import pytest
 from triage.collect import (
     DEFAULT_QUARANTINED_REPOS,
     DEFAULT_REPO_EXCLUDED_RAW_LABELS,
+    SCENARIO_T2_ROSTER,
+    SCENARIO_T2_S1_REPOS,
+    SCENARIO_T2_S2_REPOS,
+    TRAIN_ONLY_REPOS,
     S2HygienePolicy,
     apply_repo_label_policy,
     detect_automated_tracker_issue,
@@ -217,18 +221,46 @@ def test_quarto_support_label_policy_leaves_global_label_map_unchanged() -> None
     assert other.filtered_labels == ("support",)
 
 
-def test_pytorch_lightning_quarantine_and_policy_audit_serialization() -> None:
+def test_stage_a_quarantines_rosters_and_policy_audit_serialization() -> None:
     assert "Lightning-AI/pytorch-lightning" in DEFAULT_QUARANTINED_REPOS
-    reason = get_quarantine_reason("lightning-ai/pytorch-lightning")
-    assert reason is not None
-    assert "76%" in reason and "47%" in reason
+    assert "cli/cli" in DEFAULT_QUARANTINED_REPOS
+    pl_reason = get_quarantine_reason("lightning-ai/pytorch-lightning")
+    assert pl_reason is not None and "76%" in pl_reason and "47%" in pl_reason
+    cli_reason = get_quarantine_reason("CLI/CLI")
+    assert cli_reason is not None and "suspected-spam" in cli_reason
     assert get_quarantine_reason("astral-sh/uv") is None
+
+    # Locked Stage A Scenario T2 roster invariants
+    assert len(SCENARIO_T2_S1_REPOS) == 13
+    assert len(SCENARIO_T2_S2_REPOS) == 24
+    assert len(SCENARIO_T2_ROSTER) == 37
+    assert SCENARIO_T2_S1_REPOS.isdisjoint(SCENARIO_T2_S2_REPOS)
+    assert "cli/cli" not in SCENARIO_T2_ROSTER
+    assert "Lightning-AI/pytorch-lightning" not in SCENARIO_T2_ROSTER
+    expected_train_only = frozenset({"remix-run/react-router", "prometheus/prometheus"})
+    assert expected_train_only == TRAIN_ONLY_REPOS
+    assert TRAIN_ONLY_REPOS.issubset(SCENARIO_T2_S2_REPOS)
+
+    # Repo-scoped exclusions keep post-triage question drift out without altering label_map.yaml
+    for slug in (
+        "quarto-dev/quarto-cli",
+        "eslint/eslint",
+        "ray-project/ray",
+        "argoproj/argo-cd",
+        "pytest-dev/pytest",
+    ):
+        assert slug in DEFAULT_REPO_EXCLUDED_RAW_LABELS
 
     policy = S2HygienePolicy()
     serialized = policy.to_audit_dict()
     assert serialized["normalize_form_prefixes"] is True
     assert serialized["exclude_automated_trackers"] is True
-    assert serialized["repo_excluded_raw_labels"] == {"quarto-dev/quarto-cli": ["support"]}
+    assert serialized["repo_excluded_raw_labels"]["quarto-dev/quarto-cli"] == [
+        "question",
+        "support",
+    ]
+    assert serialized["repo_excluded_raw_labels"]["eslint/eslint"] == ["question"]
     assert "Lightning-AI/pytorch-lightning" in serialized["quarantined_repos"]
+    assert "cli/cli" in serialized["quarantined_repos"]
     assert len(serialized["form_prefix_rules"]) >= 9
     assert len(serialized["tracker_rules"]) >= 5

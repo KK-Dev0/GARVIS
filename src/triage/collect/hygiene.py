@@ -201,18 +201,84 @@ AUTOMATED_TRACKER_RULES: tuple[RegexPolicyRule, ...] = (
 )
 
 
-# Approved Part A repository-scoped label exclusions (global `data/label_map.yaml` stays UNCHANGED).
+# Approved Stage A repo-scoped label exclusions (global `data/label_map.yaml` stays UNCHANGED).
 DEFAULT_REPO_EXCLUDED_RAW_LABELS: Mapping[str, frozenset[str]] = {
-    "quarto-dev/quarto-cli": frozenset({"support"}),
+    "quarto-dev/quarto-cli": frozenset({"support", "question"}),
+    "eslint/eslint": frozenset({"question"}),
+    "ray-project/ray": frozenset({"question"}),
+    "argoproj/argo-cd": frozenset({"question"}),
+    "pytest-dev/pytest": frozenset({"type: question", "question"}),
 }
 
-# Approved Part A quarantined repositories (raw JSONL files and audit logs remain preserved intact).
+# Approved Stage A quarantined / rejected repositories (raw files & audit logs preserved intact).
 DEFAULT_QUARANTINED_REPOS: Mapping[str, str] = {
     "Lightning-AI/pytorch-lightning": (
         "REJECTED for primary evaluation: 76% (19/25) spot-audited question contamination "
         "and 47% (7/15) spot-audited docs contamination; raw files and audit logs preserved intact."
     ),
+    "cli/cli": (
+        "REJECTED for primary evaluation: 12.05% (251/2,083) suspected-spam and 12.48% (260/2,083) "
+        "invalid co-labels on auto-labeled issue forms; raw files and audit logs preserved intact."
+    ),
 }
+
+# Approved Stage A Scenario T2 primary evaluation roster (37 multi-class repos: 13 S1 + 24 S2).
+SCENARIO_T2_S1_REPOS: frozenset[str] = frozenset(
+    {
+        "ClickHouse/ClickHouse",
+        "etcd-io/etcd",
+        "facebook/react",
+        "golang/go",
+        "kubernetes/kubernetes",
+        "microsoft/TypeScript",
+        "moby/moby",
+        "pingcap/tidb",
+        "python/cpython",
+        "redis/redis",
+        "rust-lang/rust",
+        "swiftlang/swift",
+        "vuejs/docs",
+    }
+)
+
+SCENARIO_T2_S2_REPOS: frozenset[str] = frozenset(
+    {
+        "astral-sh/uv",
+        "scikit-learn/scikit-learn",
+        "opentofu/opentofu",
+        "junegunn/fzf",
+        "vllm-project/vllm",
+        "ray-project/ray",
+        "quarto-dev/quarto-cli",
+        "eslint/eslint",
+        "pandas-dev/pandas",
+        "scipy/scipy",
+        "astral-sh/ruff",
+        "typst/typst",
+        "meta/docusaurus",
+        "ansible/ansible",
+        "mlflow/mlflow",
+        "optuna/optuna",
+        "jgm/pandoc",
+        "helm/helm",
+        "cert-manager/cert-manager",
+        "argoproj/argo-cd",
+        "pytest-dev/pytest",
+        "remix-run/react-router",
+        "11ty/buildawesome",
+        "prometheus/prometheus",
+    }
+)
+
+SCENARIO_T2_ROSTER: frozenset[str] = SCENARIO_T2_S1_REPOS | SCENARIO_T2_S2_REPOS
+
+# Approved Stage A split-role restriction: train_repos only (excluded from test splits).
+TRAIN_ONLY_REPOS: frozenset[str] = frozenset(
+    {
+        "remix-run/react-router",
+        "prometheus/prometheus",
+    }
+)
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,19 @@
+{
+  "artifacts": {
+    "bge_small_int8_onnx": {
+      "artifact_type": "onnx_embedder_int8",
+      "relative_path": "models/bge-small-en-v1.5/model_int8.onnx",
+      "sha256": "bf490cda80c5d8b2c8068e60f37304638846cdb1fd124886e42046a7bd56cc63",
+      "size_bytes": 33807414
+    },
+    "bge_small_tokenizer": {
+      "artifact_type": "tokenizer_json",
+      "relative_path": "models/bge-small-en-v1.5/tokenizer.json",
+      "sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+      "size_bytes": 711396
+    }
+  },
+  "generated_at": "2026-12-15T22:22:45.086008+00:00",
+  "hash_algorithm": "sha256",
+  "schema_version": "1.0"
+}
