@@ -57,10 +57,11 @@ class PriorityMapGuardrails(StrictBaseModel):
 
 
 class PriorityMapConfig(StrictBaseModel):
-    """Schema for `data/priority_map.yaml` (Blueprint Section 5.2)."""
+    """Schema for `data/priority_map.yaml` (Blueprint Section 5.2 + approved CF5 repo scoping)."""
 
     levels: list[str]
     mapping: dict[str, list[str]]
+    repo_scoped_mapping: dict[str, dict[str, list[str]]] = Field(default_factory=dict)
     guardrails: PriorityMapGuardrails
 
     @model_validator(mode="after")
@@ -70,6 +71,51 @@ class PriorityMapConfig(StrictBaseModel):
             raise ValueError(f"levels must equal {expected}, got {self.levels}")
         if set(self.mapping.keys()) != set(expected):
             raise ValueError("mapping keys must match P0..P3 exactly")
+
+        global_aliases: set[str] = set()
+        for lvl, aliases in self.mapping.items():
+            for raw_alias in aliases:
+                norm = raw_alias.strip().lower()
+                if not norm:
+                    raise ValueError(f"Empty alias in global priority mapping for {lvl}")
+                if norm in global_aliases:
+                    raise ValueError(f"Duplicate global priority alias '{norm}'")
+                global_aliases.add(norm)
+
+        expected_set = set(expected)
+        seen_repos: set[str] = set()
+        for repo_slug, repo_levels in self.repo_scoped_mapping.items():
+            parts = repo_slug.split("/")
+            if len(parts) != 2 or not all(p.strip() for p in parts):
+                raise ValueError(
+                    f"Invalid repo_scoped_mapping key '{repo_slug}'; expected 'owner/repo'"
+                )
+            repo_lower = repo_slug.strip().lower()
+            if repo_lower in seen_repos:
+                raise ValueError(f"Duplicate repo_scoped_mapping entry for '{repo_slug}'")
+            seen_repos.add(repo_lower)
+
+            repo_aliases: set[str] = set()
+            for lvl, aliases in repo_levels.items():
+                if lvl not in expected_set:
+                    raise ValueError(
+                        f"Invalid priority level '{lvl}' in repo_scoped_mapping['{repo_slug}']"
+                    )
+                for raw_alias in aliases:
+                    norm = raw_alias.strip().lower()
+                    if not norm:
+                        raise ValueError(
+                            f"Empty alias in repo_scoped_mapping['{repo_slug}']['{lvl}']"
+                        )
+                    if norm in global_aliases:
+                        raise ValueError(
+                            f"Repo-scoped alias '{norm}' for '{repo_slug}' duplicates global alias"
+                        )
+                    if norm in repo_aliases:
+                        raise ValueError(
+                            f"Duplicate repo-scoped alias '{norm}' inside '{repo_slug}'"
+                        )
+                    repo_aliases.add(norm)
         return self
 
 

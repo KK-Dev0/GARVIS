@@ -1,9 +1,63 @@
 levels: [P0, P1, P2, P3]
+# Approved CF5 weak priority supervision mapping (2026-12-16):
+# - Baseline `security` removed from P0 (handled exclusively by security_intent + P1 guardrail).
+# - 12 strictly portable global aliases added across P0..P3.
+# - 6 clean single-repo aliases strictly isolated under `repo_scoped_mapping` by `repo_full_name`.
+# - Rejected aliases excluded: type-security, type:security, moderate, release-blocker,
+#   priority/release-blocker, priority/backlog, priority/p4.
 mapping:
-  P0: ["p0", "priority: critical", "severity: critical", "blocker", "urgent", "security"]
-  P1: ["p1", "priority: high", "severity: high", "important", "major"]
-  P2: ["p2", "priority: medium", "priority: normal", "severity: medium"]
-  P3: ["p3", "priority: low", "severity: low", "minor", "trivial", "nit"]
+  P0:
+    - "p0"
+    - "priority: critical"
+    - "severity: critical"
+    - "blocker"
+    - "urgent"
+    - "priority/critical-urgent"
+    - "severity/critical"
+  P1:
+    - "p1"
+    - "priority: high"
+    - "severity: high"
+    - "important"
+    - "major"
+    - "priority/p1"
+    - "priority/important-soon"
+    - "severity/major"
+    - "high priority"
+    - "high-priority"
+  P2:
+    - "p2"
+    - "priority: medium"
+    - "priority: normal"
+    - "severity: medium"
+    - "priority/p2"
+    - "priority/important-longterm"
+    - "severity/moderate"
+  P3:
+    - "p3"
+    - "priority: low"
+    - "severity: low"
+    - "minor"
+    - "trivial"
+    - "nit"
+    - "priority/p3"
+    - "severity/minor"
+repo_scoped_mapping:
+  rust-lang/rust:
+    P0:
+      - "p-critical"
+    P1:
+      - "p-high"
+    P2:
+      - "p-medium"
+    P3:
+      - "p-low"
+  golang/go:
+    P0:
+      - "critical"
+  moby/moby:
+    P0:
+      - "priority/p0"
 guardrails:
   security_with_trace_min_level: "P1"
   uncorroborated_keyword_max_level: "P1"
