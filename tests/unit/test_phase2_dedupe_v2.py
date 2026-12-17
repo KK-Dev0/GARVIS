@@ -327,3 +327,159 @@ def test_permutation_invariance_and_block_size_invariance() -> None:
     for seed, blk in [(1, 1), (2, 2), (3, 5), (4, 16), (5, 3)]:
         perm = np.random.default_rng(seed).permutation(len(uids)).tolist()
         assert _run(perm, blk=blk) == base
+
+
+def test_exact_to_semantic_two_hop_chain_collapses_to_grand_canonical_and_preserves_partition() -> (
+    None
+):
+    """Regression for the 9-record Stage D bug: Pass-1 exact -> Pass-2 semantic two-hop chains.
+
+    When `child1` (exact text_stripped) and `child2` (exact content_sha256) match `mid` in Pass 1,
+    and `mid` subsequently merges semantically into `grand` in Pass 2 (`cos=0.97 > 0.95`), all
+    three MUST collapse under `grand` so `mid` is NEVER emitted in both `kept` and `removed`.
+    """
+    grand_vec = np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float32)
+    mid_vec = np.array([0.97, np.sqrt(1.0 - 0.97**2), 0.0, 0.0], dtype=np.float32)
+    other_vec = np.array([0.0, 0.0, 1.0, 0.0], dtype=np.float32)
+    # Exact duplicates of `mid` share identical `text_stripped` -> identical embeddings
+    embs = np.vstack([grand_vec, mid_vec, mid_vec, mid_vec, other_vec])
+
+    uids = [
+        "python/cpython#36384",  # grand canonical
+        "python/cpython#36385",  # mid (Pass-1 root for #36398/#36399, Pass-2 semantic into #36384)
+        "python/cpython#36398",  # child1: exact text_stripped duplicate of #36385
+        "python/cpython#36399",  # child2: exact content_sha256 duplicate of #36385
+        "python/cpython#99999",  # unrelated singleton
+    ]
+    repos = ["python/cpython"] * 5
+    times = [
+        "2002-04-04T22:25:52+00:00",
+        "2002-04-04T22:26:45+00:00",
+        "2002-04-08T20:35:24+00:00",
+        "2002-04-09T10:00:00+00:00",
+        "2020-01-01T00:00:00+00:00",
+    ]
+    labels = ["documentation", "documentation", "documentation", "documentation", "bug"]
+    parts = ["primary_historical"] * 5
+    shas = ["sha-grand", "sha-mid", "sha-child1-diff-raw", "sha-mid", "sha-other"]
+    texts = [
+        "build info documentation from tex sources",
+        "build info docs from tex sources",
+        "build info docs from tex sources",
+        "build info docs from tex sources",
+        "unrelated asyncio socket error on android",
+    ]
+
+    for perm in ([0, 1, 2, 3, 4], [4, 3, 2, 1, 0], [2, 0, 4, 1, 3]):
+        kept, removed, _flagged, summary = find_near_duplicate_clusters_detailed(
+            record_uids=[uids[p] for p in perm],
+            repos=[repos[p] for p in perm],
+            created_at_utcs=[times[p] for p in perm],
+            canonical_labels=[labels[p] for p in perm],
+            partitions=[parts[p] for p in perm],
+            content_sha256s=[shas[p] for p in perm],
+            texts_stripped=[texts[p] for p in perm],
+            embeddings=embs[perm],
+            cosine_threshold=0.95,
+            block_size=2,
+        )
+        kept_uids = {uids[perm[i]] for i in kept}
+        removed_uids = {r.removed_record_uid for r in removed}
+
+        # Exact partition invariants: input == kept + removed, zero overlap, full coverage
+        assert summary["input_count"] == 5
+        assert summary["kept_count"] == 2
+        assert summary["removed_count"] == 3
+        assert summary["kept_count"] + summary["removed_count"] == summary["input_count"]
+        assert kept_uids == {"python/cpython#36384", "python/cpython#99999"}
+        assert removed_uids == {
+            "python/cpython#36385",
+            "python/cpython#36398",
+            "python/cpython#36399",
+        }
+        assert kept_uids.isdisjoint(removed_uids)
+        assert kept_uids | removed_uids == set(uids)
+
+        # Every removed record points to `grand` with cluster_size == 4 and cosine > 0.95
+        by_rem = {r.removed_record_uid: r for r in removed}
+        assert all(r.canonical_record_uid == "python/cpython#36384" for r in removed)
+        assert all(r.cluster_size == 4 for r in removed)
+        assert by_rem["python/cpython#36385"].match_type == "semantic_cosine"
+        assert by_rem["python/cpython#36398"].match_type == "exact_collapsed_to_semantic_canonical"
+        assert by_rem["python/cpython#36399"].match_type == "exact_collapsed_to_semantic_canonical"
+        assert all(r.cosine_to_canonical == pytest.approx(0.97, abs=1e-4) for r in removed)
+        assert summary["canonical_similarity_stats"]["count_le_threshold"] == 0
+        assert summary["non_singleton_clusters"] == 1
+        assert summary["max_cluster_size"] == 4
+
+
+def test_two_hop_cluster_size_accounting_updates_large_cluster_guard() -> None:
+    """Pass-2 merge must add `cluster_sizes[cand_s]` (not +1) so borderline cap sees true size."""
+    grand = np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float32)
+    # Borderline semantic cosine (0.97 < 0.985 ceiling)
+    mid = np.array([0.97, np.sqrt(1.0 - 0.97**2), 0.0, 0.0], dtype=np.float32)
+    late = np.array([0.97, -np.sqrt(1.0 - 0.97**2), 0.0, 0.0], dtype=np.float32)
+    # 1 grand + 1 mid + 3 exact duplicates of mid (= 5 total) + 1 late borderline candidate
+    embs = np.vstack([grand, mid, mid, mid, mid, late])
+    uids = [f"org/r#{i}" for i in range(6)]
+    texts = [
+        "crash on worker queue allocation failure",
+        "crash on worker queue allocation error",
+        "crash on worker queue allocation error",
+        "crash on worker queue allocation error",
+        "crash on worker queue allocation error",
+        "crash on worker queue allocation bug",
+    ]
+    kept, removed, flagged, summary = find_near_duplicate_clusters_detailed(
+        record_uids=uids,
+        repos=["org/r"] * 6,
+        created_at_utcs=[f"2025-01-0{i + 1}T00:00:00+00:00" for i in range(6)],
+        canonical_labels=["bug"] * 6,
+        partitions=["primary_historical"] * 6,
+        content_sha256s=[f"sha-{i}" for i in range(6)],
+        texts_stripped=texts,
+        embeddings=embs,
+        cosine_threshold=0.95,
+        suspicious_cluster_size=5,
+        cap_borderline_large_clusters=True,
+    )
+    # After `mid` (+ its 3 exact duplicates) merges into `grand`, cluster size is 5 == cap.
+    # Therefore `late` (cos=0.97 < 0.985) MUST be flagged by `suspicious_large_cluster_cap`!
+    assert {uids[i] for i in kept} == {"org/r#0", "org/r#5"}
+    assert len(removed) == 4
+    assert summary["kept_count"] + summary["removed_count"] == 6
+    assert any(
+        f.candidate_record_uid == "org/r#5" and f.flag_reason == "suspicious_large_cluster_cap"
+        for f in flagged
+    )
+
+
+@pytest.mark.adversarial
+def test_two_hop_fail_closed_when_collapsed_child_violates_canonical_cosine() -> None:
+    """Adversarial: inconsistent embedding on a collapsed exact child MUST fail closed."""
+    grand = np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float32)
+    mid = np.array([0.97, np.sqrt(1.0 - 0.97**2), 0.0, 0.0], dtype=np.float32)
+    # Adversarially supply an orthogonal vector for `child` despite matching `mid`'s text_stripped
+    bad_child = np.array([0.80, np.sqrt(1.0 - 0.80**2), 0.0, 0.0], dtype=np.float32)
+    embs = np.vstack([grand, mid, bad_child])
+
+    with pytest.raises(RuntimeError, match="Canonical similarity invariant violated"):
+        find_near_duplicate_clusters_detailed(
+            record_uids=["org/r#1", "org/r#2", "org/r#3"],
+            repos=["org/r"] * 3,
+            created_at_utcs=[
+                "2025-01-01T00:00:00+00:00",
+                "2025-01-02T00:00:00+00:00",
+                "2025-01-03T00:00:00+00:00",
+            ],
+            canonical_labels=["bug"] * 3,
+            partitions=["primary_historical"] * 3,
+            content_sha256s=["s1", "s2", "s3"],
+            texts_stripped=[
+                "crash on parser allocation failure",
+                "crash on parser allocation error",
+                "crash on parser allocation error",
+            ],
+            embeddings=embs,
+            cosine_threshold=0.95,
+        )

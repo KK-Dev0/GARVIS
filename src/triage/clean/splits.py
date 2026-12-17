@@ -529,6 +529,55 @@ def verify_split_integrity(
     }
 
 
+def load_collapsed_cluster_map(
+    clusters_jsonl_path: Path,
+) -> tuple[dict[str, str], set[str]]:
+    """Load cluster assignments with Union-Find root collapse so chained rows never sever links.
+
+    Returns `(cluster_id_by_uid, removed_uids)` where every member of a connected component
+    in `clusters_jsonl_path` shares a single deterministic canonical cluster identifier.
+    """
+    parent: dict[str, str] = {}
+    removed_uids: set[str] = set()
+
+    def _find(x: str) -> str:
+        root = x
+        while parent.get(root, root) != root:
+            root = parent[root]
+        cur = x
+        while parent.get(cur, cur) != cur:
+            nxt = parent[cur]
+            parent[cur] = root
+            cur = nxt
+        return root
+
+    def _union(a: str, b: str) -> None:
+        ra, rb = _find(a), _find(b)
+        if ra == rb:
+            return
+        # Deterministic canonical root: prefer `ra` (canonical/cluster_id side) when uniting
+        parent[rb] = ra
+
+    with clusters_jsonl_path.open("r", encoding="utf-8", newline="\n") as fh:
+        for line in fh:
+            s = line.strip()
+            if not s:
+                continue
+            rec = json.loads(s)
+            cid = str(rec["cluster_id"])
+            canon = str(rec["canonical_record_uid"])
+            rem = str(rec["removed_record_uid"])
+            parent.setdefault(cid, cid)
+            parent.setdefault(canon, canon)
+            parent.setdefault(rem, rem)
+            _union(cid, canon)
+            _union(canon, rem)
+            removed_uids.add(rem)
+
+    collapsed = {uid: _find(uid) for uid in parent}
+    return collapsed, removed_uids
+
+
 def freeze_orthogonal_splits(
     *,
     deduped_primary_parquet: Path,
@@ -565,16 +614,14 @@ def freeze_orthogonal_splits(
 
     cluster_map: dict[str, str] | None = None
     if clusters_jsonl_path is not None and clusters_jsonl_path.is_file():
-        cluster_map = {}
-        with clusters_jsonl_path.open("r", encoding="utf-8", newline="\n") as fh:
-            for line in fh:
-                s = line.strip()
-                if not s:
-                    continue
-                rec = json.loads(s)
-                cid = str(rec["cluster_id"])
-                cluster_map[str(rec["canonical_record_uid"])] = cid
-                cluster_map[str(rec["removed_record_uid"])] = cid
+        cluster_map, removed_uids_from_clusters = load_collapsed_cluster_map(clusters_jsonl_path)
+        leaked_removed = sorted(removed_uids_from_clusters & set(record_uids))
+        if leaked_removed:
+            raise ManifestIntegrityError(
+                f"Refusing to freeze splits: {len(leaked_removed)} record_uid(s) marked as "
+                f"removed in {clusters_jsonl_path.name} are still present in "
+                f"{deduped_primary_parquet.name} (first={leaked_removed[0]!r})."
+            )
 
     plan, split_uids, meta = build_orthogonal_split_assignments(
         record_uids=record_uids,

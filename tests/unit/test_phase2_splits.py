@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
+from pathlib import Path
 
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 
 from triage.clean.splits import (
     RepoSplitPlan,
     build_orthogonal_split_assignments,
+    freeze_orthogonal_splits,
+    load_collapsed_cluster_map,
     plan_repo_partitions,
     verify_split_integrity,
 )
@@ -187,4 +193,56 @@ def test_split_verifier_rejects_cluster_leak_temporal_leak_and_org_cap() -> None
             canonical_labels=labels,
             content_sha256s=shas,
             train_max_issues_per_repo=8,
+        )
+
+
+@pytest.mark.adversarial
+def test_collapsed_cluster_map_and_freeze_fail_closed_on_leaked_removed_uid(tmp_path: Path) -> None:
+    """Chained cluster JSONL collapses cleanly and freeze_orthogonal_splits rejects leaked UIDs."""
+    clusters_jsonl = tmp_path / "chained_clusters.jsonl"
+    rows = [
+        {
+            "cluster_id": "org1/r1#1:I_1",
+            "canonical_record_uid": "org1/r1#1:I_1",
+            "removed_record_uid": "org1/r1#2:I_2",
+        },
+        {
+            "cluster_id": "org1/r1#2:I_2",
+            "canonical_record_uid": "org1/r1#2:I_2",
+            "removed_record_uid": "org1/r1#3:I_3",
+        },
+    ]
+    clusters_jsonl.write_text(
+        "\n".join(json.dumps(r) for r in rows) + "\n",
+        encoding="utf-8",
+    )
+
+    cluster_map, removed_uids = load_collapsed_cluster_map(clusters_jsonl)
+    # All three nodes must resolve to the SAME collapsed cluster root (no overwrite!)
+    assert cluster_map["org1/r1#1:I_1"] == cluster_map["org1/r1#2:I_2"]
+    assert cluster_map["org1/r1#2:I_2"] == cluster_map["org1/r1#3:I_3"]
+    assert removed_uids == {"org1/r1#2:I_2", "org1/r1#3:I_3"}
+
+    # If a `removed_record_uid` (`org1/r1#2:I_2`) is still present in the deduped Parquet,
+    # `freeze_orthogonal_splits` MUST fail closed with ManifestIntegrityError.
+    uids, repos, dts, labels, shas = _make_synthetic_corpus()
+    bad_pq = tmp_path / "leaky_deduped.parquet"
+    pq.write_table(
+        pa.Table.from_pydict(
+            {
+                "record_uid": uids,
+                "repo_full_name": repos,
+                "created_at_utc": dts,
+                "canonical_label": labels,
+                "content_sha256": shas,
+            }
+        ),
+        bad_pq,
+    )
+    with pytest.raises(ManifestIntegrityError, match="marked as removed"):
+        freeze_orthogonal_splits(
+            deduped_primary_parquet=bad_pq,
+            output_frozen_json=tmp_path / "frozen.json",
+            clusters_jsonl_path=clusters_jsonl,
+            allow_write=False,
         )

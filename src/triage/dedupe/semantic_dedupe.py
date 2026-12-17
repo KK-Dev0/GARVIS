@@ -545,7 +545,8 @@ def find_near_duplicate_clusters_detailed(
                     if exact_cos <= cosine_threshold:
                         continue
                     merged_to[cand_s] = (canon_s, "semantic_cosine", exact_cos)
-                    cluster_sizes[canon_s] += 1
+                    # Carry along all Pass-1 exact duplicates attached to `cand_s`
+                    cluster_sizes[canon_s] += cluster_sizes[cand_s]
                     merged = True
                     break
                 if recorded_flag is None:
@@ -576,11 +577,27 @@ def find_near_duplicate_clusters_detailed(
                 n_canons += 1
                 local_canon_rows.append(r_loc)
 
-    # Assemble canonical clusters and enforce fail-closed canonical similarity invariant
+    # Resolve multi-hop Pass-1 (exact) -> Pass-2 (semantic) chains to their terminal canonical
+    # root before cluster assembly. Without this collapse, a Pass-1 exact root `mid_s` that
+    # later merges semantically into `grand_s` creates a phantom cluster `clusters[mid_s]` and
+    # gets emitted into BOTH `kept_orig_indices` and `removed_records`.
+    def _resolve_terminal_root(start_s: int) -> int:
+        cur = start_s
+        visited: set[int] = set()
+        while cur in merged_to:
+            if cur in visited:
+                raise RuntimeError(
+                    f"Cycle detected in deduplication merge graph at sorted index {cur}"
+                )
+            visited.add(cur)
+            cur = merged_to[cur][0]
+        return cur
+
+    # Assemble canonical clusters and enforce canonical similarity & partition invariants
     clusters: dict[int, list[int]] = defaultdict(list)
     for s_idx in range(n):
         if s_idx in merged_to:
-            root_s = merged_to[s_idx][0]
+            root_s = _resolve_terminal_root(s_idx)
             clusters[root_s].append(s_idx)
         else:
             clusters[s_idx].append(s_idx)
@@ -635,13 +652,26 @@ def find_near_duplicate_clusters_detailed(
             if mem_s == root_s:
                 continue
             mem_orig = order[mem_s]
-            _root_check, m_type, rec_cos = merged_to[mem_s]
-            cos_to_canon = (
-                1.0 if m_type != "semantic_cosine" else float(np.dot(root_vec, emb_norm[mem_orig]))
-            )
+            direct_parent_s, orig_m_type, rec_cos = merged_to[mem_s]
+            was_collapsed_two_hop = direct_parent_s != root_s
+            if was_collapsed_two_hop:
+                # Exact duplicate of `mid_s` that collapsed into `mid_s`'s semantic canonical.
+                # Verify cosine directly against terminal canonical `root_s` (fail-closed).
+                m_type = "exact_collapsed_to_semantic_canonical"
+                cos_to_canon = float(np.dot(root_vec, emb_norm[mem_orig]))
+            else:
+                m_type = orig_m_type
+                cos_to_canon = (
+                    1.0
+                    if m_type != "semantic_cosine"
+                    else float(np.dot(root_vec, emb_norm[mem_orig]))
+                )
 
             # Fail-closed BP-11 invariant: ZERO members may have cosine_to_canonical <= threshold
-            if m_type == "semantic_cosine" and cos_to_canon <= cosine_threshold:
+            if (
+                m_type in ("semantic_cosine", "exact_collapsed_to_semantic_canonical")
+                and cos_to_canon <= cosine_threshold
+            ):
                 raise RuntimeError(
                     f"Canonical similarity invariant violated for {record_uids[mem_orig]} -> "
                     f"{record_uids[root_orig]}: cosine={cos_to_canon:.6f} <= {cosine_threshold}"
@@ -686,6 +716,53 @@ def find_near_duplicate_clusters_detailed(
                     label_matches_canonical=lbl_match,
                     prevented_temporal_boundary_leak=prevented_t_leak,
                 )
+            )
+
+    # Fail-closed exact-partition invariants: every input record MUST be accounted for
+    # strictly once as either retained (canonical) or removed (duplicate), with zero overlap.
+    input_uid_set = set(record_uids)
+    if len(input_uid_set) != n:
+        raise RuntimeError(
+            f"Input contains duplicate record_uids: {n} rows vs {len(input_uid_set)} unique"
+        )
+    if len(set(kept_orig_indices)) != len(kept_orig_indices):
+        raise RuntimeError(
+            f"Duplicate kept indices detected: {len(kept_orig_indices)} vs "
+            f"{len(set(kept_orig_indices))} unique"
+        )
+    removed_uid_list = [rec.removed_record_uid for rec in removed_records]
+    removed_uid_set = set(removed_uid_list)
+    if len(removed_uid_set) != len(removed_uid_list):
+        raise RuntimeError(
+            f"Duplicate removed_record_uid entries detected: {len(removed_uid_list)} vs "
+            f"{len(removed_uid_set)} unique"
+        )
+    kept_uid_set = {record_uids[i] for i in kept_orig_indices}
+    if len(kept_orig_indices) + len(removed_records) != n:
+        raise RuntimeError(
+            f"Partition cardinality invariant violated: kept({len(kept_orig_indices)}) + "
+            f"removed({len(removed_records)}) != input({n})"
+        )
+    overlap_uids = kept_uid_set & removed_uid_set
+    if overlap_uids:
+        raise RuntimeError(
+            f"Partition disjointness invariant violated: {len(overlap_uids)} UID(s) in both "
+            f"kept and removed (first={sorted(overlap_uids)[0]!r})"
+        )
+    if (kept_uid_set | removed_uid_set) != input_uid_set:
+        raise RuntimeError(
+            "Partition completeness invariant violated: kept U removed != input record_uids"
+        )
+    for rec in removed_records:
+        if rec.cluster_size < 2:
+            raise RuntimeError(
+                f"Invalid cluster_size={rec.cluster_size} < 2 for removed {rec.removed_record_uid}"
+            )
+        if rec.canonical_record_uid in removed_uid_set:
+            raise RuntimeError(f"Canonical {rec.canonical_record_uid} is itself listed as removed")
+        if rec.canonical_record_uid not in kept_uid_set:
+            raise RuntimeError(
+                f"Canonical {rec.canonical_record_uid} is missing from kept_orig_indices"
             )
 
     cos_stats: dict[str, Any]

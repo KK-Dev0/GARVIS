@@ -427,7 +427,7 @@ def verify_and_run_local_dedup_from_gpu_embeddings(
     )
     search_elapsed = time.perf_counter() - t_search
 
-    # Fail-closed acceptance guard: NEVER create deduplicated dataset if invariant fails
+    # Fail-closed acceptance guard: NEVER create deduplicated dataset if any invariant fails
     if dedup_summary["canonical_similarity_stats"]["count_le_threshold"] != 0:
         raise ManifestIntegrityError(
             "Refusing to write deduplicated dataset: canonical similarity <= threshold detected."
@@ -435,6 +435,18 @@ def verify_and_run_local_dedup_from_gpu_embeddings(
     if dedup_summary["removed_with_label_conflict"] != 0:
         raise ManifestIntegrityError(
             "Refusing to write deduplicated dataset: conflicting-label merge detected."
+        )
+    kept_uid_set = {record_uids[i] for i in kept_orig_indices}
+    removed_uid_set = {rec.removed_record_uid for rec in removed_records}
+    if (
+        len(kept_orig_indices) + len(removed_records) != table.num_rows
+        or not kept_uid_set.isdisjoint(removed_uid_set)
+        or len(kept_uid_set | removed_uid_set) != table.num_rows
+    ):
+        raise ManifestIntegrityError(
+            "Refusing to write deduplicated dataset: exact partition invariant "
+            f"(input={table.num_rows} == kept={len(kept_orig_indices)} + "
+            f"removed={len(removed_records)}, disjoint) failed."
         )
 
     output_deduped_parquet.parent.mkdir(parents=True, exist_ok=True)
