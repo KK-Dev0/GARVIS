@@ -236,45 +236,53 @@ def test_hf_download_url_allowlist_blocks_ssrf_and_http() -> None:
 
 
 def test_semantic_near_dedup_earliest_canonical_threshold_and_provenance() -> None:
-    """Verify exact + cosine > 0.95 Union-Find keeps earliest timestamp and logs full provenance."""
+    """Star-bounded exact + cosine > 0.95 keeps earliest root, blocks chains, flags conflicts."""
     # Construct unit vectors with exact controlled cosines:
     # v0 = [1, 0, 0, 0]
     # v1 = exact content dup of v0 (later timestamp, in 60d window -> prevents temporal leak!)
-    # v2 = cosine 0.97 with v0 (cross-repo, label conflict)
-    # v3 = cosine 0.97 with v2 (transitive cluster member with v0 -> cluster_size=4)
+    # v2 = cosine 0.97 with v0 (cross-repo, same label -> merged!)
+    # v2_conflict = cosine 0.97 with v0 (conflicting label -> FLAGGED, NOT silently merged!)
+    # v3 = cosine 0.985 with v2, but cosine 0.92 < 0.95 with v0 (transitive chain -> MUST BE KEPT!)
     # v4 = cosine 0.94 with v0 (strictly <= 0.95 -> MUST BE KEPT!)
     v0 = np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float32)
     v2 = np.array([0.97, np.sqrt(1.0 - 0.97**2), 0.0, 0.0], dtype=np.float32)
-    # Rotate v3 slightly further from v2 so cos(v2, v3) ~ 0.985 > 0.95
     v3 = np.array([0.92, np.sqrt(1.0 - 0.92**2), 0.0, 0.0], dtype=np.float32)
     assert float(np.dot(v2, v3)) > 0.95
     assert float(np.dot(v0, v3)) < 0.95
-    # Distinct orthogonal component so v4 is at cos=0.94 from v0 and <0.94 from v2/v3
     v4 = np.array([0.94, 0.0, np.sqrt(1.0 - 0.94**2), 0.0], dtype=np.float32)
     assert float(np.dot(v0, v4)) < 0.95
     assert float(np.dot(v2, v4)) < 0.95
 
-    # Deliberately pass records in REVERSE chronological order to verify earliest-first sorting!
-    embeddings = np.vstack([v3, v0, v4, v2, v0])
-    uids = ["repoB#3", "repoA#1", "repoC#5", "repoB#2", "repoA#4"]
-    repos = ["org/repoB", "org/repoA", "org/repoC", "org/repoB", "org/repoA"]
+    # Deliberately scramble input order to verify earliest-first sorting & permutation invariance
+    embeddings = np.vstack([v3, v0, v4, v2, v0, v2])
+    uids = ["repoB#3", "repoA#1", "repoC#5", "repoB#2", "repoA#4", "repoD#6"]
+    repos = ["org/repoB", "org/repoA", "org/repoC", "org/repoB", "org/repoA", "org/repoD"]
     times = [
-        "2026-05-10T00:00:00+00:00",  # repoB#3 (transitive member, 60d window)
+        "2026-05-10T00:00:00+00:00",  # repoB#3 (transitive chain -> MUST NOT merge into repoA#1)
         "2025-01-01T00:00:00+00:00",  # repoA#1 (EARLIEST -> canonical root!)
         "2025-06-01T00:00:00+00:00",  # repoC#5 (cos 0.94 -> kept)
-        "2025-03-01T00:00:00+00:00",  # repoB#2 (cross-repo semantic dup of repoA#1)
+        "2025-03-01T00:00:00+00:00",  # repoB#2 (cross-repo same-label semantic dup of repoA#1)
         "2026-05-01T00:00:00+00:00",  # repoA#4 (exact content_sha256 dup of repoA#1, 60d window)
+        "2025-04-01T00:00:00+00:00",  # repoD#6 (conflicting label 'question' -> FLAGGED, kept)
     ]
-    labels = ["bug", "bug", "feature", "question", "bug"]
+    labels = ["bug", "bug", "feature", "bug", "bug", "question"]
     partitions = [
         "primary_temporal_window",
         "primary_historical",
         "primary_historical",
         "primary_historical",
         "primary_temporal_window",
+        "primary_historical",
     ]
-    shas = ["sha3", "sha1", "sha5", "sha2", "sha1"]
-    texts = ["text3", "text1", "text5", "text2", "text1"]
+    shas = ["sha3", "sha1", "sha5", "sha2", "sha1", "sha6"]
+    texts = [
+        "Worker pool socket timeout during reconnect after restart",
+        "Server crash during startup socket bind failure",
+        "Add dark mode option for console output",
+        "Server crash during startup socket bind failure on linux",
+        "Server crash during startup socket bind failure",
+        "Server crash during startup socket bind failure",
+    ]
 
     kept_idx, removed, summary = find_near_duplicate_clusters(
         record_uids=uids,
@@ -290,24 +298,26 @@ def test_semantic_near_dedup_earliest_canonical_threshold_and_provenance() -> No
     )
 
     kept_uids = {uids[i] for i in kept_idx}
-    assert kept_uids == {"repoA#1", "repoC#5"}
-    assert summary["input_count"] == 5
-    assert summary["kept_count"] == 2
-    assert summary["removed_count"] == 3
+    # Kept: repoA#1 (root), repoC#5 (<0.95), repoB#3 (blocked chain), repoD#6 (label conflict)
+    assert kept_uids == {"repoA#1", "repoC#5", "repoB#3", "repoD#6"}
+    assert summary["input_count"] == 6
+    assert summary["kept_count"] == 4
+    assert summary["removed_count"] == 2
     assert summary["non_singleton_clusters"] == 1
-    assert summary["max_cluster_size"] == 4
-    assert summary["removed_cross_repo"] == 2
+    assert summary["max_cluster_size"] == 3
+    assert summary["removed_cross_repo"] == 1
     assert summary["removed_within_repo"] == 1
-    assert summary["removed_with_label_conflict"] == 1
-    assert summary["prevented_temporal_boundary_leaks"] == 2
+    assert summary["removed_with_label_conflict"] == 0
+    assert summary["prevented_temporal_boundary_leaks"] == 1
+    assert summary["canonical_similarity_stats"]["count_le_threshold"] == 0
+    assert summary["flagged_by_reason"]["conflicting_canonical_label"] >= 1
 
     removed_by_uid = {r.removed_record_uid: r for r in removed}
     assert removed_by_uid["repoA#4"].canonical_record_uid == "repoA#1"
     assert removed_by_uid["repoA#4"].match_type == "exact_content_sha256"
     assert removed_by_uid["repoA#4"].prevented_temporal_boundary_leak is True
     assert removed_by_uid["repoB#2"].is_cross_repo is True
-    assert removed_by_uid["repoB#2"].label_matches_canonical is False
-    assert removed_by_uid["repoB#3"].cluster_size == 4
+    assert removed_by_uid["repoB#2"].cosine_to_canonical > 0.95
 
 
 def test_resumable_embeddings_checkpoint_recovers_identically(tmp_path: Path) -> None:

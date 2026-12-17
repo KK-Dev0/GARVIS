@@ -14,8 +14,10 @@ import pytest
 from triage.clean.pipeline import CLEANED_CORPUS_SCHEMA
 from triage.dedupe.gpu_handoff import (
     PINNED_BGE_SMALL_ARTIFACTS,
+    assemble_and_verify_v2_embeddings,
     compute_record_uid_order_sha256,
     export_minimal_embedding_input,
+    export_v2_embedding_handoff,
     validate_transferred_embeddings,
     verify_and_run_local_dedup_from_gpu_embeddings,
 )
@@ -60,6 +62,10 @@ def _write_synthetic_cleaned_parquet(
         buf["had_bidi_or_zw"].append(False)
         buf["title_prefix_stripped"].append(False)
         buf["body_headers_stripped_count"].append(0)
+        buf["bpo_blocks_stripped_count"].append(0)
+        buf["swift_jira_blocks_stripped_count"].append(0)
+        buf["html_comments_stripped_count"].append(0)
+        buf["body_empty_after_migration_strip"].append(False)
     path.parent.mkdir(parents=True, exist_ok=True)
     pq.write_table(pa.Table.from_pydict(buf, schema=CLEANED_CORPUS_SCHEMA), path)
 
@@ -305,4 +311,129 @@ def test_validate_transferred_embeddings_fails_closed_on_tamper_and_misalignment
             embeddings_npy_path=emb_npy,
             provenance_json_path=p_nan,
             source_primary_parquet=prim_pq,
+        )
+
+
+def test_v2_delta_export_and_fail_closed_row_aligned_assembly(tmp_path: Path) -> None:
+    """Workstream 2D: delta export tracks changed UIDs; assembly enforces text & hash integrity."""
+    v1_pq = tmp_path / "v1_primary.parquet"
+    v2_pq = tmp_path / "v2_primary.parquet"
+
+    _write_synthetic_cleaned_parquet(
+        v1_pq,
+        rows=[
+            {"record_uid": "org/a#1:I_1", "repo": "org/a", "label": "bug", "text": "unchanged bug"},
+            {"record_uid": "org/a#2:I_2", "repo": "org/a", "label": "bug", "text": "old bpo text"},
+            {"record_uid": "org/r#3:I_3", "repo": "org/r", "label": "bug", "text": "mergebot drop"},
+        ],
+    )
+    _write_synthetic_cleaned_parquet(
+        v2_pq,
+        rows=[
+            {"record_uid": "org/a#1:I_1", "repo": "org/a", "label": "bug", "text": "unchanged bug"},
+            {"record_uid": "org/a#2:I_2", "repo": "org/a", "label": "bug", "text": "clean v2 text"},
+        ],
+    )
+
+    v1_dir = tmp_path / "handoff_v1"
+    export_minimal_embedding_input(source_primary_parquet=v1_pq, output_dir=v1_dir)
+    v1_in_pq = v1_dir / "t2_primary_embed_input.parquet"
+    v1_emb = np.zeros((3, 384), dtype=np.float32)
+    v1_emb[0, 0] = 1.0
+    v1_emb[1, 1] = 1.0
+    v1_emb[2, 2] = 1.0
+    v1_npy = v1_dir / "t2_primary_bge_embeddings.npy"
+    np.save(v1_npy, v1_emb)
+    v1_prov = v1_dir / "t2_primary_bge_embeddings_provenance.json"
+    v1_prov.write_text(
+        json.dumps(
+            {
+                "embeddings_sha256": compute_file_sha256(v1_npy),
+                "record_uid_order_sha256": compute_record_uid_order_sha256(
+                    ["org/a#1:I_1", "org/a#2:I_2", "org/r#3:I_3"]
+                ),
+                "verified_model_artifacts": {
+                    "tokenizer.json": PINNED_BGE_SMALL_ARTIFACTS["tokenizer.json"]["sha256"],
+                    "model.safetensors": PINNED_BGE_SMALL_ARTIFACTS["model.safetensors"]["sha256"],
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    v2_dir = tmp_path / "handoff_v2"
+    delta_man = export_v2_embedding_handoff(
+        v2_primary_parquet=v2_pq,
+        v1_embed_input_parquet=v1_in_pq,
+        v1_embeddings_npy_path=v1_npy,
+        output_dir=v2_dir,
+    )
+    assert delta_man["v2_row_count"] == 2
+    assert delta_man["unchanged_reusable_rows"] == 1
+    assert delta_man["changed_rows_requiring_reembed"] == 1
+    assert delta_man["dropped_uids_from_v1_count"] == 1
+
+    # Simulate T4 GPU embedding of the 1 changed row (`org/a#2:I_2`)
+    d_emb = np.zeros((1, 384), dtype=np.float32)
+    d_emb[0, 5] = 1.0
+    d_npy = v2_dir / "t2_v2_changed_bge_embeddings.npy"
+    np.save(d_npy, d_emb)
+    d_prov = v2_dir / "t2_v2_changed_bge_embeddings_provenance.json"
+    d_prov.write_text(
+        json.dumps(
+            {
+                "embeddings_sha256": compute_file_sha256(d_npy),
+                "record_uid_order_sha256": delta_man["delta_patch_package"][
+                    "record_uid_order_sha256"
+                ],
+                "verified_model_artifacts": {
+                    "tokenizer.json": PINNED_BGE_SMALL_ARTIFACTS["tokenizer.json"]["sha256"],
+                    "model.safetensors": PINNED_BGE_SMALL_ARTIFACTS["model.safetensors"]["sha256"],
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    out_v2_npy = v2_dir / "t2_v2_primary_bge_embeddings.npy"
+    out_v2_prov = v2_dir / "t2_v2_primary_bge_embeddings_provenance.json"
+    asm_prov = assemble_and_verify_v2_embeddings(
+        v2_primary_parquet=v2_pq,
+        v1_embed_input_parquet=v1_in_pq,
+        v1_embeddings_npy_path=v1_npy,
+        v1_provenance_json_path=v1_prov,
+        delta_embed_input_parquet=v2_dir / "t2_v2_changed_embed_input.parquet",
+        delta_embeddings_npy_path=d_npy,
+        delta_provenance_json_path=d_prov,
+        output_v2_embeddings_npy=out_v2_npy,
+        output_v2_provenance_json=out_v2_prov,
+        local_parity_embedder=None,
+    )
+    assert asm_prov["reused_from_v1_count"] == 1
+    assert asm_prov["patched_from_delta_count"] == 1
+    assembled = np.load(out_v2_npy)
+    assert np.allclose(assembled[0], v1_emb[0])
+    assert np.allclose(assembled[1], d_emb[0])
+
+    # Adversarial: modified text on row 0 without delta entry MUST fail closed
+    v2_bad = tmp_path / "v2_bad.parquet"
+    _write_synthetic_cleaned_parquet(
+        v2_bad,
+        rows=[
+            {"record_uid": "org/a#1:I_1", "repo": "org/a", "label": "bug", "text": "SNEAKY EDIT"},
+            {"record_uid": "org/a#2:I_2", "repo": "org/a", "label": "bug", "text": "clean v2 text"},
+        ],
+    )
+    with pytest.raises(ManifestIntegrityError, match="missing from delta patch"):
+        assemble_and_verify_v2_embeddings(
+            v2_primary_parquet=v2_bad,
+            v1_embed_input_parquet=v1_in_pq,
+            v1_embeddings_npy_path=v1_npy,
+            v1_provenance_json_path=v1_prov,
+            delta_embed_input_parquet=v2_dir / "t2_v2_changed_embed_input.parquet",
+            delta_embeddings_npy_path=d_npy,
+            delta_provenance_json_path=d_prov,
+            output_v2_embeddings_npy=v2_dir / "bad.npy",
+            output_v2_provenance_json=v2_dir / "bad_prov.json",
+            local_parity_embedder=None,
         )
