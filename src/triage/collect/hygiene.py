@@ -200,6 +200,20 @@ AUTOMATED_TRACKER_RULES: tuple[RegexPolicyRule, ...] = (
     ),
 )
 
+# Surgical body-level automated CI / mergebot rules (e.g. S1 rust-lang/rust where author is absent).
+# Anchored strictly to the automated bot greeting so legitimate human issues are never excluded.
+AUTOMATED_BODY_BOT_RULES: tuple[RegexPolicyRule, ...] = (
+    _compile_rule(
+        rule_id="rust_mergebot_ci_notice",
+        category="automated_mergebot_notice",
+        description=(
+            "Automated rust-lang/rust mergebot CI fallout notice "
+            "(`Hello, this is your friendly neighborhood mergebot.`)"
+        ),
+        pattern=r"^\s*Hello,\s+this\s+is\s+your\s+friendly\s+neighborhood\s+mergebot\b",
+    ),
+)
+
 
 # Approved Stage A repo-scoped label exclusions (global `data/label_map.yaml` stays UNCHANGED).
 DEFAULT_REPO_EXCLUDED_RAW_LABELS: Mapping[str, frozenset[str]] = {
@@ -316,6 +330,7 @@ class S2HygienePolicy:
 
     normalize_form_prefixes: bool = True
     exclude_automated_trackers: bool = True
+    exclude_automated_body_bots: bool = True
     repo_excluded_raw_labels: Mapping[str, frozenset[str]] = field(
         default_factory=lambda: dict(DEFAULT_REPO_EXCLUDED_RAW_LABELS)
     )
@@ -324,17 +339,20 @@ class S2HygienePolicy:
     )
     form_prefix_rules: tuple[RegexPolicyRule, ...] = FORM_PREFIX_RULES
     tracker_rules: tuple[RegexPolicyRule, ...] = AUTOMATED_TRACKER_RULES
+    body_bot_rules: tuple[RegexPolicyRule, ...] = AUTOMATED_BODY_BOT_RULES
 
     def to_audit_dict(self) -> dict[str, Any]:
         return {
             "normalize_form_prefixes": self.normalize_form_prefixes,
             "exclude_automated_trackers": self.exclude_automated_trackers,
+            "exclude_automated_body_bots": self.exclude_automated_body_bots,
             "repo_excluded_raw_labels": {
                 k: sorted(v) for k, v in sorted(self.repo_excluded_raw_labels.items())
             },
             "quarantined_repos": dict(sorted(self.quarantined_repos.items())),
             "form_prefix_rules": [r.to_audit_dict() for r in self.form_prefix_rules],
             "tracker_rules": [r.to_audit_dict() for r in self.tracker_rules],
+            "body_bot_rules": [r.to_audit_dict() for r in self.body_bot_rules],
         }
 
 
@@ -385,6 +403,19 @@ def detect_automated_tracker_issue(
 ) -> TrackerDetectionResult:
     """Detect automated CI test or Release test tracker issues via explicit auditable rules."""
     matched = [rule.rule_id for rule in rules if rule.compiled.search(raw_title)]
+    return TrackerDetectionResult(
+        is_automated_tracker=bool(matched),
+        matched_rules=tuple(matched),
+    )
+
+
+def detect_automated_bot_body(
+    raw_body: str,
+    *,
+    rules: Sequence[RegexPolicyRule] = AUTOMATED_BODY_BOT_RULES,
+) -> TrackerDetectionResult:
+    """Detect automated bot-authored notice bodies (e.g. Rust mergebot) via auditable rules."""
+    matched = [rule.rule_id for rule in rules if rule.compiled.search(raw_body)]
     return TrackerDetectionResult(
         is_automated_tracker=bool(matched),
         matched_rules=tuple(matched),

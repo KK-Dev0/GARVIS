@@ -34,6 +34,7 @@ from triage.collect.hygiene import (
     TRAIN_ONLY_REPOS,
     S2HygienePolicy,
     apply_repo_label_policy,
+    detect_automated_bot_body,
     detect_automated_tracker_issue,
     get_quarantine_reason,
 )
@@ -50,6 +51,7 @@ from triage.collect.s1_open_github import (
     parse_raw_labels,
 )
 from triage.config import DataPipelineConfig, LabelMapConfig, load_all_configs
+from triage.security.manifest import compute_file_sha256
 
 CLEANED_CORPUS_SCHEMA = pa.schema(
     [
@@ -79,6 +81,10 @@ CLEANED_CORPUS_SCHEMA = pa.schema(
         ("had_bidi_or_zw", pa.bool_()),
         ("title_prefix_stripped", pa.bool_()),
         ("body_headers_stripped_count", pa.int32()),
+        ("bpo_blocks_stripped_count", pa.int32()),
+        ("swift_jira_blocks_stripped_count", pa.int32()),
+        ("html_comments_stripped_count", pa.int32()),
+        ("body_empty_after_migration_strip", pa.bool_()),
     ]
 )
 
@@ -144,6 +150,10 @@ def _append_record(
     buf["had_bidi_or_zw"].append(bool(cleaned.had_bidi_or_zw))
     buf["title_prefix_stripped"].append(bool(cleaned.title_prefix_rules))
     buf["body_headers_stripped_count"].append(int(cleaned.body_headers_stripped_count))
+    buf["bpo_blocks_stripped_count"].append(int(cleaned.bpo_blocks_stripped_count))
+    buf["swift_jira_blocks_stripped_count"].append(int(cleaned.swift_jira_blocks_stripped_count))
+    buf["html_comments_stripped_count"].append(int(cleaned.html_comments_stripped_count))
+    buf["body_empty_after_migration_strip"].append(bool(cleaned.body_empty_after_migration_strip))
 
 
 def run_t2_cleaning_pipeline(
@@ -264,12 +274,18 @@ def run_t2_cleaning_pipeline(
             repo_funnel[reason_key] += 1
             return
 
-        # Apply Stage A automated CI / Release tracker exclusion
+        # Apply Stage A title tracker & Stage C body-bot exclusions
         if pol.exclude_automated_trackers:
             trk = detect_automated_tracker_issue(cleaned.title_sanitized, rules=pol.tracker_rules)
             if trk.is_automated_tracker:
                 funnel["dropped_automated_ci_release_tracker"] += 1
                 repo_funnel["dropped_automated_ci_release_tracker"] += 1
+                return
+        if pol.exclude_automated_body_bots:
+            bot_body = detect_automated_bot_body(cleaned.body_sanitized, rules=pol.body_bot_rules)
+            if bot_body.is_automated_tracker:
+                funnel["dropped_automated_mergebot_notice"] += 1
+                repo_funnel["dropped_automated_mergebot_notice"] += 1
                 return
 
         role_constraint = "train_only" if repo_name in train_only_repos else "any"
@@ -336,6 +352,14 @@ def run_t2_cleaning_pipeline(
             structural_summary["issues_with_title_prefix_stripped"] += 1
         if cleaned.body_headers_stripped_count > 0:
             structural_summary["issues_with_body_headers_stripped"] += 1
+        if cleaned.bpo_blocks_stripped_count > 0:
+            structural_summary["issues_with_bpo_metadata_stripped"] += 1
+        if cleaned.swift_jira_blocks_stripped_count > 0:
+            structural_summary["issues_with_swift_jira_metadata_stripped"] += 1
+        if cleaned.html_comments_stripped_count > 0:
+            structural_summary["issues_with_html_comments_stripped"] += 1
+        if cleaned.body_empty_after_migration_strip:
+            structural_summary["issues_title_only_after_migration_strip"] += 1
 
         _append_record(
             prim_buf,
@@ -480,7 +504,9 @@ def run_t2_cleaning_pipeline(
         "train_only_repos": sorted(train_only_repos),
         "policy": pol.to_audit_dict(),
         "primary_output_parquet": str(primary_output_parquet),
+        "primary_output_parquet_sha256": compute_file_sha256(primary_output_parquet),
         "future_output_parquet": str(future_output_parquet),
+        "future_output_parquet_sha256": compute_file_sha256(future_output_parquet),
         "forbidden_post_creation_columns_present": sorted(_SCHEMA_LEAK),
         "funnel": dict(funnel),
         "primary_total": sum(primary_classes.values()),

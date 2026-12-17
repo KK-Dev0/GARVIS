@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from triage.collect.hygiene import (
@@ -92,11 +92,75 @@ _BODY_TEMPLATE_HEADER_RE = re.compile(
     r"question|your question|usage question|additional context|checklist|before submitting"
     r")\s*:?\s*$|"
     r"\*\*(?:"
-    r"describe the bug|bug description|to reproduce|steps to reproduce|"
+    r"describe the bug|bug description|issue description|to reproduce|steps to reproduce|"
     r"expected behavior|expected behaviour|actual behavior|environment|additional context|"
     r"is your feature request related to a problem\??|describe the solution you'?d like"
     r")\s*:?\*\*\s*:?\s*$"
     r")"
+)
+
+# --- Stage C Remediation: Post-Creation Migration Metadata & Boilerplate Patterns ---
+# CPython post-creation PR link blocks injected after issue creation
+_CPYTHON_GH_LINKED_PRS_RE = re.compile(
+    r"<!--\s*gh-linked-prs\s*-->[\s\S]*?<!--\s*/gh-linked-prs\s*-->",
+    re.IGNORECASE,
+)
+_CPYTHON_GH_PR_NUMBER_RE = re.compile(
+    r"<!--\s*gh-pr-number\s*:[^\n]*-->[\s\S]*?<!--\s*/gh-pr-number\s*-->",
+    re.IGNORECASE,
+)
+# CPython BPO migration Markdown table (`BPO | [NNNN](...)` + separator + metadata rows)
+_CPYTHON_BPO_TABLE_RE = re.compile(
+    r"(?im)^[ \t]*BPO[ \t]*\|[^\n]*\n"
+    r"(?:[ \t]*:?-{2,}:?[ \t]*\|[ \t]*:?-{2,}:?[^\n]*\n)?"
+    r"(?:[ \t]*(?:Nosy|Files|PRs|Superseder|Dependencies|Components|Versions|"
+    r"Stage|Resolution|Status|Type|Keywords|Assignee|Creator|Title)[ \t]*\|[^\n]*(?:\n|$))*",
+)
+# CPython BPO migration disclaimer note
+_CPYTHON_BPO_NOTE_RE = re.compile(
+    r"<sup>\s*\*?Note:\s*these values reflect the state of the issue at the time it was migrated"
+    r"[\s\S]*?</sup>",
+    re.IGNORECASE,
+)
+# CPython BPO `<details><summary>Show more details</summary>...</details>` (well-formed or unclosed)
+_CPYTHON_BPO_DETAILS_RE = re.compile(
+    r"<details>\s*<summary>\s*Show more details\s*</summary>[\s\S]*?(?:</details>|\Z)",
+    re.IGNORECASE,
+)
+_CPYTHON_BPO_MARKER_RE = re.compile(
+    r"(?:GitHub fields:|bugs\.python\.org fields:|closed_at\s*=|updated_at\s*=|"
+    r"nosy_names\s*=|pr_nums\s*=|superseder\s*=|issue_num\s*=)",
+    re.IGNORECASE,
+)
+# Malformed / standalone CPython BPO key-value blocks without `<details>` wrapper
+_CPYTHON_BPO_STANDALONE_FIELDS_RE = re.compile(
+    r"(?im)^[ \t]*(?:GitHub fields:|bugs\.python\.org fields:)[ \t]*\n"
+    r"(?:[ \t]*(?:```[^\n]*|[a-z_]{2,24}[ \t]*=[^\n]*|</p></details>|<p>)[ \t]*(?:\n|$))+",
+)
+_CPYTHON_BPO_RESIDUAL_KV_RE = re.compile(
+    r"(?im)^[ \t]*(?:closed_at|updated_at|closed_date|closer|nosy_names|nosy_count|"
+    r"pr_nums|hgrepos|message_count|superseder)[ \t]*=[ \t]*"
+    r"(?:<Date\b[^\n]*|None|\[[^\n]*|'[^'\n]*'|\d+)[ \t]*$"
+)
+
+# Swift Jira migration top metadata table (contains `|Previous ID` + Jira fields)
+_SWIFT_JIRA_TABLE_RE = re.compile(
+    r"(?im)(?:^[ \t]*\|[ \t]*\|[ \t]*\|[ \t]*\n)?"
+    r"(?:^[ \t]*\|[ \t]*:?-{2,}:?[ \t]*\|[ \t]*:?-{2,}:?[ \t]*\|[ \t]*\n)?"
+    r"^[ \t]*\|[ \t]*Previous ID[ \t]*\|[^\n]*\n"
+    r"(?:^[ \t]*\|[^\n]*\|[ \t]*(?:\n|$))*",
+)
+# Swift Jira `<details><summary>Additional Detail from JIRA</summary>...</details>`.
+# Deliberately scoped to Jira metadata, preserving `<summary>Environment</summary>`.
+_SWIFT_JIRA_DETAILS_RE = re.compile(
+    r"<details>\s*<summary>\s*Additional Detail from JIRA\s*</summary>[\s\S]*?(?:</details>|\Z)",
+    re.IGNORECASE,
+)
+# Swift Jira post-creation cross-ticket link lists (`**is duplicated by**:\n* [SR-...]...`)
+_SWIFT_JIRA_LINKS_RE = re.compile(
+    r"(?im)^[ \t]*\*\*(?:is duplicated by|duplicates|relates to|is blocked by|blocks|"
+    r"is cloned by|clones)\*\*[ \t]*:?[ \t]*\n"
+    r"(?:[ \t]*\*[ \t]*\[SR-\d+\][^\n]*(?:\n|$))+",
 )
 
 # --- Deterministic Zero-Dependency Language Detection (Blueprint §3 B9) ---
@@ -262,6 +326,10 @@ class CleanedIssueRecord:
     had_bidi_or_zw: bool
     title_prefix_rules: tuple[str, ...]
     body_headers_stripped_count: int
+    bpo_blocks_stripped_count: int = 0
+    swift_jira_blocks_stripped_count: int = 0
+    html_comments_stripped_count: int = 0
+    body_empty_after_migration_strip: bool = False
 
 
 def detect_language_code(text: str) -> str:
@@ -505,6 +573,248 @@ def strip_body_template_headers(body: str) -> tuple[str, int]:
     return cleaned, count
 
 
+def _transform_outside_code_fences(
+    text: str, transform: Callable[[str], tuple[str, int]]
+) -> tuple[str, int]:
+    """Apply `transform(prose_chunk) -> (new_chunk, count)` strictly outside fenced code blocks.
+
+    Preserves opening and closing fence delimiter lines verbatim so downstream
+    `collapse_code_fences()` operates identically while code examples stay untouched.
+    """
+    if not text:
+        return text, 0
+
+    lines = text.splitlines(keepends=True)
+    out_parts: list[str] = []
+    prose_buf: list[str] = []
+    total_count = 0
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+
+    def _flush_prose() -> None:
+        nonlocal total_count
+        if not prose_buf:
+            return
+        chunk = "".join(prose_buf)
+        prose_buf.clear()
+        updated, cnt = transform(chunk)
+        total_count += cnt
+        out_parts.append(updated)
+
+    for line in lines:
+        stripped = line.lstrip()
+        if not in_fence:
+            if stripped.startswith("```") or stripped.startswith("~~~"):
+                ch = stripped[0]
+                run = 0
+                while run < len(stripped) and stripped[run] == ch:
+                    run += 1
+                if run >= 3:
+                    _flush_prose()
+                    in_fence = True
+                    fence_char = ch
+                    fence_len = run
+                    out_parts.append(line)
+                    continue
+            prose_buf.append(line)
+        else:
+            out_parts.append(line)
+            if (
+                stripped.startswith(fence_char * fence_len)
+                and stripped.strip(fence_char).strip() == ""
+            ):
+                in_fence = False
+                fence_char = ""
+                fence_len = 0
+
+    _flush_prose()
+    return "".join(out_parts), total_count
+
+
+def _strip_html_comments_in_prose(chunk: str) -> tuple[str, int]:
+    """Linear-time, ReDoS-safe HTML comment stripper handling multiline, nested, and unclosed tags.
+
+    1. Iteratively strips innermost well-formed `<!-- ... -->` spans containing no nested `<!--`.
+       This safely handles true nested comments AND prevents an unclosed outer `<!--` from
+       swallowing legitimate user prose between it and a later closed comment.
+    2. For any remaining unclosed `<!--`, removes only that malformed line when `<!--` starts the
+       line, or only the 4-char `<!--` token when embedded mid-line after visible prose.
+    3. Removes orphaned standalone `-->` lines.
+    """
+    if "<!--" not in chunk and "-->" not in chunk:
+        return chunk, 0
+
+    text = chunk
+    removed = 0
+
+    # Pass 1: Innermost-first closed comment removal (bounded passes, strictly O(N) per pass)
+    for _ in range(16):
+        if "<!--" not in text or "-->" not in text:
+            break
+        parts: list[str] = []
+        pos = 0
+        pass_removed = 0
+        n = len(text)
+        while pos < n:
+            open_idx = text.find("<!--", pos)
+            if open_idx == -1:
+                parts.append(text[pos:])
+                break
+            close_idx = text.find("-->", open_idx + 4)
+            if close_idx == -1:
+                parts.append(text[pos:])
+                break
+            # Check for a nested `<!--` inside [open_idx + 4, close_idx)
+            inner_open = text.find("<!--", open_idx + 4, close_idx)
+            if inner_open != -1:
+                # Emit up to inner_open and let the next iteration strip the innermost comment first
+                parts.append(text[pos:inner_open])
+                pos = inner_open
+                continue
+            parts.append(text[pos:open_idx])
+            pos = close_idx + 3
+            pass_removed += 1
+        text = "".join(parts)
+        removed += pass_removed
+        if pass_removed == 0:
+            break
+
+    # Pass 2: Handle remaining malformed / unclosed `<!--` without deleting subsequent paragraphs
+    if "<!--" in text:
+        out_lines: list[str] = []
+        for line in text.splitlines(keepends=True):
+            if "<!--" not in line:
+                out_lines.append(line)
+                continue
+            stripped = line.lstrip()
+            if stripped.startswith("<!--"):
+                # Whole line is an unclosed comment/template directive -> drop line
+                removed += 1
+                continue
+            # Mid-line malformed `<!--` after visible prose -> strip only the marker
+            cleaned_line = line.replace("<!--", "")
+            removed += line.count("<!--")
+            out_lines.append(cleaned_line)
+        text = "".join(out_lines)
+
+    # Pass 3: Remove orphaned standalone `-->` closing lines left by malformed templates
+    if "-->" in text:
+        out_lines2: list[str] = []
+        for line in text.splitlines(keepends=True):
+            if line.strip() == "-->":
+                removed += 1
+                continue
+            out_lines2.append(line)
+        text = "".join(out_lines2)
+
+    return text, removed
+
+
+def strip_html_comments(text: str) -> tuple[str, int]:
+    """Safely remove HTML comments (`<!-- ... -->`) outside fenced code blocks."""
+    if not text or ("<!--" not in text and "-->" not in text):
+        return text, 0
+    cleaned, count = _transform_outside_code_fences(text, _strip_html_comments_in_prose)
+    if count > 0:
+        cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+    return cleaned, count
+
+
+def strip_cpython_bpo_migration_metadata(body: str) -> tuple[str, int]:
+    """Remove CPython BPO migration tables, `<details>` post-creation dumps, and linked-PR blocks.
+
+    Targets post-creation (`t > 0`) fields injected by the bugs.python.org migration bot and
+    CPython's linked-PR bot (`closed_at`, `updated_at`, `assignee`, `PRs`, `Superseder`,
+    `<!-- gh-linked-prs -->`, `<!-- gh-pr-number -->`), including malformed/unclosed variants,
+    while preserving legitimate user prose before or after the migration metadata.
+    """
+    if not body:
+        return body, 0
+
+    cleaned = body
+    removed = 0
+
+    # 1. Post-creation CPython linked-PR HTML blocks (applies to both BPO and post-2022 issues)
+    low = cleaned.lower()
+    if "gh-linked-prs" in low:
+        cleaned, n = _CPYTHON_GH_LINKED_PRS_RE.subn("", cleaned)
+        removed += n
+    if "gh-pr-number" in low:
+        cleaned, n = _CPYTHON_GH_PR_NUMBER_RE.subn("", cleaned)
+        removed += n
+
+    # Fast bail-out if no BPO migration markers exist
+    if (
+        "BPO |" not in cleaned
+        and "BPO|" not in cleaned
+        and "bugs.python.org fields:" not in cleaned
+        and "GitHub fields:" not in cleaned
+        and "time it was migrated" not in cleaned
+        and "closed_at" not in cleaned
+        and "updated_at" not in cleaned
+    ):
+        if removed > 0:
+            cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+        return cleaned, removed
+
+    # 2. Remove `<details><summary>Show more details</summary>` ONLY when BPO markers exist
+    def _strip_bpo_details(match: re.Match[str]) -> str:
+        nonlocal removed
+        block = match.group(0)
+        if _CPYTHON_BPO_MARKER_RE.search(block):
+            removed += 1
+            return ""
+        return block
+
+    cleaned = _CPYTHON_BPO_DETAILS_RE.sub(_strip_bpo_details, cleaned)
+
+    # 3. Remove BPO Markdown metadata table (`BPO | [NNNN]...`) & disclaimer note
+    cleaned, n_tbl = _CPYTHON_BPO_TABLE_RE.subn("", cleaned)
+    removed += n_tbl
+    cleaned, n_note = _CPYTHON_BPO_NOTE_RE.subn("", cleaned)
+    removed += n_note
+
+    # 4. Remove malformed/unwrapped `GitHub fields:` / `bugs.python.org fields:` & residual KVs
+    cleaned, n_st = _CPYTHON_BPO_STANDALONE_FIELDS_RE.subn("", cleaned)
+    removed += n_st
+    if removed > 0 or _CPYTHON_BPO_MARKER_RE.search(cleaned):
+        cleaned, n_kv = _CPYTHON_BPO_RESIDUAL_KV_RE.subn("", cleaned)
+        removed += n_kv
+
+    if removed > 0:
+        cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+    return cleaned, removed
+
+
+def strip_swift_jira_migration_metadata(body: str) -> tuple[str, int]:
+    """Remove Swift Jira migration metadata tables, `Additional Detail from JIRA`, and Jira links.
+
+    Preserves legitimate `<details><summary>Environment</summary>...</details>` blocks,
+    issue descriptions, reproduction steps, and code examples.
+    """
+    if not body:
+        return body, 0
+    if "Previous ID" not in body and "Additional Detail from JIRA" not in body:
+        return body, 0
+
+    cleaned = body
+    removed = 0
+
+    cleaned, n_tbl = _SWIFT_JIRA_TABLE_RE.subn("", cleaned)
+    removed += n_tbl
+
+    cleaned, n_det = _SWIFT_JIRA_DETAILS_RE.subn("", cleaned)
+    removed += n_det
+
+    if removed > 0:
+        cleaned, n_lnk = _SWIFT_JIRA_LINKS_RE.subn("", cleaned)
+        removed += n_lnk
+        cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+
+    return cleaned, removed
+
+
 def clean_issue_record(
     raw_title: str,
     raw_body: str,
@@ -553,10 +863,20 @@ def clean_issue_record(
         or body_c1.had_null_bytes
     )
 
-    # Step 2 #3: Extract creation-time structural features BEFORE modifying text
-    features = extract_structural_features(title_c6.text, body_c6.text)
+    # Stage C Remediation (BP-09/BP-10): Strip automated post-creation migration blocks
+    # (CPython BPO cards/linked PRs & Swift Jira metadata/links) BEFORE creation-time
+    # structural feature extraction and model-input text generation so zero `t > 0` fields
+    # (`closed_at`, `updated_at`, `assignee`, `PRs`, Jira `Type`/`Labels`/`Priority`) can leak.
+    body_decontaminated, bpo_stripped = strip_cpython_bpo_migration_metadata(body_c6.text)
+    body_decontaminated, swift_jira_stripped = strip_swift_jira_migration_metadata(
+        body_decontaminated
+    )
+    body_empty_after_migration = (
+        bpo_stripped > 0 or swift_jira_stripped > 0
+    ) and not body_decontaminated.strip()
 
-    # Exact content SHA-256 (computed on C1/C6 sanitized raw title + body)
+    # Exact content SHA-256 (computed on C1/C6 sanitized raw title + body to avoid false
+    # exact-SHA collapse of distinct BPO issues with identical short titles)
     content_sha = hashlib.sha256(f"{title_c6.text}\n{body_c6.text}".encode()).hexdigest()
 
     # Non-destructive form-prefix normalization (used strictly in `text_stripped`)
@@ -564,9 +884,12 @@ def clean_issue_record(
     if drop_blank_title_after_prefix_strip and prefix_res.left_empty_after_strip:
         return None, "dropped_blank_title_after_prefix_strip"
 
-    # Step 2 #4: Collapse code fences & mask URLs/mentions/hashes
+    # Step 2 #3: Extract creation-time structural features on migration-decontaminated text
+    features = extract_structural_features(title_c6.text, body_decontaminated)
+
+    # Step 2 #4: Collapse code fences & mask URLs/mentions/hashes for `text_raw`
     body_collapsed_raw = collapse_code_fences(
-        body_c6.text,
+        body_decontaminated,
         placeholder=cfg.code_collapse.placeholder,
         keep_top_error_lines=cfg.code_collapse.keep_top_error_lines,
         keep_bottom_error_lines=cfg.code_collapse.keep_bottom_error_lines,
@@ -575,8 +898,10 @@ def clean_issue_record(
     title_masked_raw = mask_urls_mentions_hashes(title_c6.text)
     text_raw = f"{title_masked_raw}\n\n{body_masked_raw}".strip()
 
-    # Step 2 #8: Paired `text_stripped` (strips title form prefixes + body markdown headers)
-    body_no_headers, headers_stripped = strip_body_template_headers(body_c6.text)
+    # Step 2 #8: Paired `text_stripped` (strips title form prefixes, HTML comments outside code
+    # fences, and boilerplate markdown template headers)
+    body_no_comments, html_comments_stripped = strip_html_comments(body_decontaminated)
+    body_no_headers, headers_stripped = strip_body_template_headers(body_no_comments)
     body_collapsed_stripped = collapse_code_fences(
         body_no_headers,
         placeholder=cfg.code_collapse.placeholder,
@@ -586,6 +911,11 @@ def clean_issue_record(
     body_masked_stripped = mask_urls_mentions_hashes(body_collapsed_stripped)
     title_masked_stripped = mask_urls_mentions_hashes(prefix_res.normalized_title)
     text_stripped = f"{title_masked_stripped}\n\n{body_masked_stripped}".strip()
+
+    # Guard: If stripping post-creation migration cards / HTML comments leaves < min_word_count
+    # meaningful tokens in normalized model-input text, log and drop cleanly.
+    if len(text_stripped.split()) < min_words:
+        return None, "dropped_too_short_after_hygiene_strip"
 
     return (
         CleanedIssueRecord(
@@ -600,6 +930,10 @@ def clean_issue_record(
             had_bidi_or_zw=had_bidi_zw,
             title_prefix_rules=prefix_res.matched_rules,
             body_headers_stripped_count=headers_stripped,
+            bpo_blocks_stripped_count=bpo_stripped,
+            swift_jira_blocks_stripped_count=swift_jira_stripped,
+            html_comments_stripped_count=html_comments_stripped,
+            body_empty_after_migration_strip=body_empty_after_migration,
         ),
         None,
     )
