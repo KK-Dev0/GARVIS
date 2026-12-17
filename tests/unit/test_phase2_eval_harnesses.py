@@ -17,7 +17,9 @@ from triage.eval.gold_set import (
     compute_cohen_kappa,
     compute_quadratic_weighted_kappa,
     evaluate_blind_reannotation_agreement,
+    evaluate_priority_against_cf5,
     export_s3_gold_annotation_sheets,
+    validate_completed_gold_sheet,
 )
 from triage.eval.slices import (
     build_linked_duplicate_slice,
@@ -79,6 +81,10 @@ def _build_synthetic_primary_parquet(path: Path) -> RepoSplitPlan:
             buf["had_bidi_or_zw"].append(False)
             buf["title_prefix_stripped"].append(False)
             buf["body_headers_stripped_count"].append(0)
+            buf["bpo_blocks_stripped_count"].append(0)
+            buf["swift_jira_blocks_stripped_count"].append(0)
+            buf["html_comments_stripped_count"].append(0)
+            buf["body_empty_after_migration_strip"].append(False)
 
     pq.write_table(pa.Table.from_pydict(buf, schema=CLEANED_CORPUS_SCHEMA), path)
     return RepoSplitPlan(
@@ -233,3 +239,88 @@ def test_stage_g_slices_enforce_causality_and_zero_train_leakage(tmp_path: Path)
             protected_train_val_uids=["org1/train_a#1:I_1"],
             slice_name="test_slice",
         )
+
+
+@pytest.mark.adversarial
+def test_gold_forensic_validator_rejects_bijection_batch_timestamps_and_placeholder_id(
+    tmp_path: Path,
+) -> None:
+    """Workstream 6: Forensic validator MUST fail closed on Pass-1 defects caught in audit."""
+    prim_pq = tmp_path / "primary.parquet"
+    plan = _build_synthetic_primary_parquet(prim_pq)
+    out_dir = tmp_path / "gold_v2"
+    summary = export_s3_gold_annotation_sheets(
+        primary_parquet=prim_pq,
+        output_dir=out_dir,
+        plan=plan,
+        target_total=24,
+        test_repos_count=16,
+        val_select_count=8,
+        pass2_reannotation_count=8,
+        seed=42,
+    )
+    p1_csv = Path(summary["pass1_csv"])
+    key_json = Path(summary["sealed_key_json"])
+    with p1_csv.open("r", encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    assert "annotator_id" in rows[0]
+
+    # Case 1: Replicate audit failure (bijection docs->P0, bug->P1, batch timestamp, placeholder)
+    bad_csv = tmp_path / "bad_pass1.csv"
+    bijection = {"bug": "P1", "feature": "P3", "documentation": "P0", "question": "P2"}
+    types_cycle = ["bug", "feature", "documentation", "question"]
+    with bad_csv.open("w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+        w.writeheader()
+        for i, r in enumerate(rows):
+            r = dict(r)
+            t = types_cycle[i % 4]
+            r["human_type"] = t
+            r["human_priority"] = bijection[t]
+            r["annotator_id"] = "primary_annotator"
+            r["annotated_at_utc"] = "2026-12-17T14:30:00Z"
+            w.writerow(r)
+
+    bad_audit = validate_completed_gold_sheet(
+        completed_csv=bad_csv, sealed_key_json=key_json, sheet_kind="pass1"
+    )
+    assert bad_audit["valid"] is False
+    joined_failures = " | ".join(bad_audit["failures"])
+    assert "deterministic type->priority" in joined_failures
+    assert "Inverted priority scale" in joined_failures
+    assert "batch-stamped" in joined_failures
+    assert "placeholder annotator_id" in joined_failures
+    assert "human_security_intent" in joined_failures
+
+    # Case 2: Valid independent priorities, real annotator_id, staggered timestamps, auxiliary flags
+    good_csv = tmp_path / "good_pass1.csv"
+    prios_per_type = {
+        "bug": ["P0", "P1", "P2", "P1", "P3", "P0"],
+        "feature": ["P1", "P2", "P3", "P2", "P3", "P1"],
+        "documentation": ["P2", "P3", "P2", "P3", "P2", "P3"],
+        "question": ["P2", "P3", "P3", "P2", "P3", "P2"],
+    }
+    seen_t: dict[str, int] = {k: 0 for k in prios_per_type}
+    with good_csv.open("w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+        w.writeheader()
+        for i, r in enumerate(rows):
+            r = dict(r)
+            t = types_cycle[i % 4]
+            p = prios_per_type[t][seen_t[t] % 6]
+            seen_t[t] += 1
+            r["human_type"] = t
+            r["human_priority"] = p
+            r["human_security_intent"] = "true" if i == 0 else "false"
+            r["human_missing_info"] = "true" if i % 5 == 0 else "false"
+            r["annotator_id"] = "tkarmakar"
+            r["annotator_notes"] = "Verified independently from description"
+            r["annotated_at_utc"] = f"2026-12-18T10:{i:02d}:00Z"
+            w.writerow(r)
+
+    good_audit = evaluate_priority_against_cf5(
+        pass1_completed_csv=good_csv, sealed_key_json=key_json
+    )
+    assert good_audit["priority_benchmark_valid"] is True
+    assert good_audit["pass1_forensic_validation"]["failures"] == []
+    assert good_audit["pass1_forensic_validation"]["earliest_eligible_pass2_utc"] is not None

@@ -63,7 +63,38 @@ This command enforces Safeguards #9–#15 fail-closed:
 - Verifies pinned upstream model & tokenizer SHA-256 digests (`zero pickle`).
 - Verifies exact `228,869`-row `record_uid_order_sha256` alignment against `data/processed/t2_primary_cleaned.parquet`.
 - Verifies `shape == (228869, 384)`, `dtype == float32`, `100% finite`, L2 unit norms, and runs a `16`-row cosine parity check against local C5-verified `BgeSmallOnnxEmbedder` (`mean cosine >= 0.98`).
-- Executes local exact blocked `cosine > 0.95` Union-Find clustering (`find_near_duplicate_clusters()`), preserving `t2_primary_cleaned.parquet` and `t2_future_drift_cleaned.parquet` completely untouched and writing:
-  - `data/processed/t2_primary_deduped.parquet`
-  - `data/processed/t2_semantic_dedup_clusters.jsonl`
-  - `data/processed/t2_semantic_dedup_report.json`
+- Executes local exact blocked `cosine > 0.95` clustering, preserving `t2_primary_cleaned.parquet` and `t2_future_drift_cleaned.parquet` completely untouched.
+
+---
+
+## Stage D v2 Remediation Runbook (Post-Stage-C Data Hygiene — `BP-09`/`BP-10`/`BP-11`)
+
+After Stage C `v2` stripped CPython BPO migration cards (`44,890` issues, `31,529` embedded `closed_at` leaks), Swift Jira metadata tables (`11,227` issues), HTML comments (`35,387` issues), and Rust `mergebot` notices (`174` dropped), **`91,245 / 227,632` (`40.08%`)** primary rows have modified `text_stripped` while **`136,387` (`59.92%`)** remain byte-identical to `v1` (`t2_primary_bge_embeddings.npy`, `SHA-256: 9900b162...`).
+
+**Versioned Notebook:** `notebooks/garvis_stage_d_v2_bge_t4_embed.ipynb` *(preserves original v1 notebook `354e1d1c...` untouched)*  
+**Export Directory on `D:`:** `data/processed/gpu_handoff_v2/`
+
+### Option 1 (Recommended — Fast Delta Patch, ~6.6 min on T4 GPU)
+1. Upload **only** these 2 C6-scrubbed files (`0` secrets, `0` `t > 0` cols) to `MyDrive/garvis_stage_d_v2/` (Colab) or Kaggle Dataset `garvis-stage-d-v2-input`:
+   - `data/processed/gpu_handoff_v2/t2_v2_changed_embed_input.parquet` (`21.73 MB`, `91,245` rows, `SHA-256: 7ea534f5...`)
+   - `data/processed/gpu_handoff_v2/t2_v2_changed_embed_input_manifest.json`
+2. Open `notebooks/garvis_stage_d_v2_bge_t4_embed.ipynb` on a **T4 GPU** runtime with `RUN_MODE = "delta_patch"` (default) and run Cells 1–7.
+3. Download the 2 outputs back to `data/processed/gpu_handoff_v2/`:
+   - `t2_v2_changed_bge_embeddings.npy` (`~133.6 MB`)
+   - `t2_v2_changed_bge_embeddings_provenance.json`
+4. Run the single fail-closed local finalization command on `D:` (assembles & verifies row-aligned `227,632 x 384` v2 embeddings with **32-row stratified INT8 ONNX parity `>= 0.98` on both reused & patched strata**, runs star-bounded `cosine > 0.95` dedup with zero transitive chaining, freezes `data/splits/frozen_splits.json`, rebuilds `eval_slices_v2`, and refreshes post-dedup blank `gold_audit_v2_post_dedup`):
+
+```powershell
+. .\scripts\env.ps1
+.\.venv\Scripts\python.exe -m triage.clean.remediation_finalize --mode delta_patch
+```
+
+### Option 2 (Full Corpus Regeneration, ~16.6 min on T4 GPU)
+1. Upload `t2_v2_full_embed_input.parquet` (`77.72 MB`, `227,632` rows, `SHA-256: fe224e04...`) + `t2_v2_full_embed_input_manifest.json`.
+2. Set `RUN_MODE = "full_regen"` in Cell 1 of `notebooks/garvis_stage_d_v2_bge_t4_embed.ipynb` and run Cells 1–7.
+3. Transfer `t2_v2_full_bge_embeddings.npy` + `t2_v2_full_bge_embeddings_provenance.json` into `data/processed/gpu_handoff_v2/` and execute:
+
+```powershell
+. .\scripts\env.ps1
+.\.venv\Scripts\python.exe -m triage.clean.remediation_finalize --mode full_regen
+```

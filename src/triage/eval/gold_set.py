@@ -13,11 +13,12 @@ Implements Blueprint v4.0 §6 Step 1:
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -43,8 +44,26 @@ BLIND_CSV_COLUMNS: tuple[str, ...] = (
     "human_priority",
     "human_security_intent",
     "human_missing_info",
+    "annotator_id",
     "annotator_notes",
     "annotated_at_utc",
+)
+
+_FORBIDDEN_LEAK_COLUMNS: frozenset[str] = frozenset(
+    {
+        "canonical_label",
+        "raw_labels_json",
+        "record_uid",
+        "planned_split_role",
+        "github_canonical_label",
+        "github_cf5_weak_priority",
+        "predicted_label",
+        "predicted_priority",
+    }
+)
+
+_PLACEHOLDER_ANNOTATOR_IDS: frozenset[str] = frozenset(
+    {"", "primary_annotator", "annotator", "default", "unknown", "test", "todo", "n/a", "none"}
 )
 
 
@@ -327,6 +346,7 @@ def export_s3_gold_annotation_sheets(
                 "human_priority": "",
                 "human_security_intent": "",
                 "human_missing_info": "",
+                "annotator_id": "",
                 "annotator_notes": "",
                 "annotated_at_utc": "",
             }
@@ -397,6 +417,7 @@ def export_s3_gold_annotation_sheets(
                     "human_priority": "",
                     "human_security_intent": "",
                     "human_missing_info": "",
+                    "annotator_id": "",
                     "annotator_notes": "",
                     "annotated_at_utc": "",
                 }
@@ -415,8 +436,10 @@ def export_s3_gold_annotation_sheets(
     split_dist = Counter(e["planned_split_role"] for e in pass1_entries)
 
     key_payload = {
-        "schema_version": "1.0",
+        "schema_version": "2.0",
         "exported_at_utc": datetime.now(UTC).isoformat(),
+        "source_parquet_name": primary_parquet.name,
+        "source_parquet_sha256": compute_file_sha256(primary_parquet),
         "seed": seed,
         "reannotation_min_gap_hours": 24,
         "human_annotations_completed": False,
@@ -500,6 +523,16 @@ def evaluate_blind_reannotation_agreement(
 
     type_exact = sum(1 for a, b in zip(t1, t2, strict=True) if a == b) / len(t1)
     prio_exact = sum(1 for a, b in zip(pr1, pr2, strict=True) if a == b) / len(pr1)
+
+    p1_dts = [
+        datetime.fromisoformat(a["annotated_at_utc"].strip().replace("Z", "+00:00"))
+        for a in p1.values()
+        if a.get("annotated_at_utc", "").strip()
+    ]
+    earliest_eligible_pass2 = (
+        (max(p1_dts) + timedelta(hours=min_gap_hours)).isoformat() if p1_dts else None
+    )
+
     return {
         "paired_count": len(t1),
         "type_exact_agreement_pct": round(100.0 * type_exact, 2),
@@ -508,4 +541,318 @@ def evaluate_blind_reannotation_agreement(
         "priority_qwk": compute_quadratic_weighted_kappa(pr1, pr2),
         "min_gap_hours_required": min_gap_hours,
         "gap_interval_violations": gap_violations,
+        "earliest_eligible_pass2_utc": earliest_eligible_pass2,
     }
+
+
+def validate_completed_gold_sheet(
+    *,
+    completed_csv: Path,
+    sealed_key_json: Path,
+    sheet_kind: str = "pass1",
+    require_auxiliary_booleans: bool = True,
+    require_annotator_id: bool = True,
+    min_unique_timestamps: int = 2,
+    min_timestamp_span_seconds: float = 60.0,
+    max_type_to_priority_dominance_rate: float = 0.85,
+    max_documentation_p0_rate: float = 0.30,
+) -> dict[str, Any]:
+    """Forensic fail-closed audit of a completed Pass-1 or Pass-2 human annotation CSV.
+
+    Rejects: missing/invalid labels, leaked columns, missing/placeholder `annotator_id`,
+    batch-stamped constant timestamps, deterministic `human_type -> human_priority` bijections,
+    and inverted `documentation -> P0` severity mappings.
+    """
+    if sheet_kind not in ("pass1", "pass2"):
+        raise ValueError(f"sheet_kind must be 'pass1' or 'pass2', got {sheet_kind!r}")
+
+    key = json.loads(sealed_key_json.read_text(encoding="utf-8"))
+    expected_ids = (
+        [e["annotation_id"] for e in key["pass1_entries"]]
+        if sheet_kind == "pass1"
+        else [m["reannotation_id"] for m in key["pass2_mapping"]]
+    )
+
+    with completed_csv.open("r", encoding="utf-8", newline="") as fh:
+        reader = csv.DictReader(fh)
+        headers = list(reader.fieldnames or [])
+        rows = list(reader)
+
+    failures: list[str] = []
+    leaked = sorted(set(headers) & _FORBIDDEN_LEAK_COLUMNS)
+    if leaked:
+        failures.append(f"Forbidden leaked column(s) present in blind sheet: {leaked}")
+
+    observed_ids = [(r.get("annotation_id") or "").strip() for r in rows]
+    if len(rows) != len(expected_ids) or set(observed_ids) != set(expected_ids):
+        failures.append(
+            f"Annotation ID mismatch: expected {len(expected_ids)} exact IDs, got {len(rows)} rows."
+        )
+
+    invalid_type = 0
+    invalid_prio = 0
+    invalid_sec = 0
+    invalid_miss = 0
+    bad_annotator = 0
+    unparseable_ts = 0
+    parsed_dts: list[datetime] = []
+    annotator_ids: Counter[str] = Counter()
+    type_counts: Counter[str] = Counter()
+    prio_counts: Counter[str] = Counter()
+    crosstab: dict[str, Counter[str]] = {c: Counter() for c in CANONICAL_CLASSES}
+
+    for r in rows:
+        ht = (r.get("human_type") or "").strip().lower()
+        hp = (r.get("human_priority") or "").strip().upper()
+        hs = (r.get("human_security_intent") or "").strip().lower()
+        hm = (r.get("human_missing_info") or "").strip().lower()
+        aid_user = (r.get("annotator_id") or "").strip()
+        ts = (r.get("annotated_at_utc") or "").strip()
+
+        if ht not in CANONICAL_CLASSES:
+            invalid_type += 1
+        else:
+            type_counts[ht] += 1
+        if hp not in CANONICAL_PRIORITIES:
+            invalid_prio += 1
+        else:
+            prio_counts[hp] += 1
+        if ht in CANONICAL_CLASSES and hp in CANONICAL_PRIORITIES:
+            crosstab[ht][hp] += 1
+
+        if require_auxiliary_booleans:
+            if hs not in ("true", "false"):
+                invalid_sec += 1
+            if hm not in ("true", "false"):
+                invalid_miss += 1
+
+        if require_annotator_id:
+            if aid_user.lower() in _PLACEHOLDER_ANNOTATOR_IDS:
+                bad_annotator += 1
+            else:
+                annotator_ids[aid_user] += 1
+
+        if not ts:
+            unparseable_ts += 1
+        else:
+            try:
+                parsed_dts.append(datetime.fromisoformat(ts.replace("Z", "+00:00")))
+            except ValueError:
+                unparseable_ts += 1
+
+    if invalid_type > 0:
+        failures.append(f"{invalid_type} row(s) have missing or invalid human_type.")
+    if invalid_prio > 0:
+        failures.append(f"{invalid_prio} row(s) have missing or invalid human_priority.")
+    if invalid_sec > 0:
+        failures.append(f"{invalid_sec} row(s) have missing or invalid human_security_intent.")
+    if invalid_miss > 0:
+        failures.append(f"{invalid_miss} row(s) have missing or invalid human_missing_info.")
+    if bad_annotator > 0:
+        failures.append(f"{bad_annotator} row(s) have missing or placeholder annotator_id.")
+    if unparseable_ts > 0:
+        failures.append(f"{unparseable_ts} row(s) have missing or unparseable annotated_at_utc.")
+
+    unique_ts = len({dt.isoformat() for dt in parsed_dts})
+    span_sec = (
+        round((max(parsed_dts) - min(parsed_dts)).total_seconds(), 2)
+        if len(parsed_dts) >= 2
+        else 0.0
+    )
+    if parsed_dts and (unique_ts < min_unique_timestamps or span_sec < min_timestamp_span_seconds):
+        failures.append(
+            f"Suspected batch-stamped timestamps: unique={unique_ts} (<{min_unique_timestamps}) "
+            f"or span={span_sec}s (<{min_timestamp_span_seconds}s)."
+        )
+
+    # Anti-bijection check: detect deterministic `human_type -> human_priority` collapse
+    valid_pairs = sum(sum(c.values()) for c in crosstab.values())
+    dominant_sum = sum(max(c.values()) for c in crosstab.values() if c)
+    dominance_rate = round(dominant_sum / valid_pairs, 4) if valid_pairs > 0 else 0.0
+    if valid_pairs >= 20 and dominance_rate >= max_type_to_priority_dominance_rate:
+        failures.append(
+            f"Suspected deterministic type->priority mapping: {dominant_sum}/{valid_pairs} "
+            f"({100.0 * dominance_rate:.2f}%) rows collapse to a single priority per issue type."
+        )
+
+    doc_total = sum(crosstab["documentation"].values())
+    doc_p0 = crosstab["documentation"]["P0"]
+    doc_p0_rate = round(doc_p0 / doc_total, 4) if doc_total > 0 else 0.0
+    if doc_total >= 5 and doc_p0_rate > max_documentation_p0_rate:
+        failures.append(
+            f"Inverted priority scale detected: {doc_p0}/{doc_total} ({100.0 * doc_p0_rate:.1f}%) "
+            "documentation issues labeled P0 Critical "
+            f"(max allowed {100.0 * max_documentation_p0_rate:.0f}%)."
+        )
+
+    earliest_pass2_utc = (
+        (
+            max(parsed_dts) + timedelta(hours=float(key.get("reannotation_min_gap_hours", 24)))
+        ).isoformat()
+        if parsed_dts and sheet_kind == "pass1"
+        else None
+    )
+
+    return {
+        "sheet_kind": sheet_kind,
+        "valid": len(failures) == 0,
+        "failures": failures,
+        "row_count": len(rows),
+        "annotator_ids": dict(annotator_ids),
+        "unique_timestamps": unique_ts,
+        "timestamp_span_seconds": span_sec,
+        "timestamp_min_utc": min(parsed_dts).isoformat() if parsed_dts else None,
+        "timestamp_max_utc": max(parsed_dts).isoformat() if parsed_dts else None,
+        "earliest_eligible_pass2_utc": earliest_pass2_utc,
+        "human_type_counts": {c: type_counts[c] for c in CANONICAL_CLASSES},
+        "human_priority_counts": {p: prio_counts[p] for p in CANONICAL_PRIORITIES},
+        "type_x_priority_crosstab": {
+            c: {p: crosstab[c][p] for p in CANONICAL_PRIORITIES} for c in CANONICAL_CLASSES
+        },
+        "type_to_priority_dominance_rate": dominance_rate,
+        "documentation_p0_rate": doc_p0_rate,
+    }
+
+
+def evaluate_priority_against_cf5(
+    *,
+    pass1_completed_csv: Path,
+    sealed_key_json: Path,
+) -> dict[str, Any]:
+    """Workstream 6D: Independently evaluate human priority & type vs sealed CF5/GitHub labels."""
+    val = validate_completed_gold_sheet(
+        completed_csv=pass1_completed_csv,
+        sealed_key_json=sealed_key_json,
+        sheet_kind="pass1",
+    )
+    key = json.loads(sealed_key_json.read_text(encoding="utf-8"))
+    ref_by_id = {e["annotation_id"]: e for e in key["pass1_entries"]}
+
+    gh_types, hu_types = [], []
+    gh_prios, hu_prios = [], []
+    type_cm: dict[str, Counter[str]] = {c: Counter() for c in CANONICAL_CLASSES}
+    prio_cm: dict[str, Counter[str]] = {p: Counter() for p in CANONICAL_PRIORITIES}
+
+    with pass1_completed_csv.open("r", encoding="utf-8", newline="") as fh:
+        for r in csv.DictReader(fh):
+            aid = (r.get("annotation_id") or "").strip()
+            ref = ref_by_id.get(aid)
+            if ref is None:
+                continue
+            ht = (r.get("human_type") or "").strip().lower()
+            hp = (r.get("human_priority") or "").strip().upper()
+            if ht in CANONICAL_CLASSES:
+                gt = ref["github_canonical_label"]
+                gh_types.append(gt)
+                hu_types.append(ht)
+                type_cm[gt][ht] += 1
+            gp = ref.get("github_cf5_weak_priority")
+            if gp in CANONICAL_PRIORITIES and hp in CANONICAL_PRIORITIES:
+                gh_prios.append(gp)
+                hu_prios.append(hp)
+                prio_cm[gp][hp] += 1
+
+    return {
+        "pass1_forensic_validation": val,
+        "priority_benchmark_valid": val["valid"],
+        "type_comparable_count": len(gh_types),
+        "type_exact_agreement_pct": round(
+            100.0 * sum(a == b for a, b in zip(gh_types, hu_types, strict=True)) / len(gh_types), 2
+        )
+        if gh_types
+        else None,
+        "type_cohen_kappa_vs_github": compute_cohen_kappa(gh_types, hu_types) if gh_types else None,
+        "type_confusion_matrix_github_vs_human": {
+            r: {c: type_cm[r][c] for c in CANONICAL_CLASSES} for r in CANONICAL_CLASSES
+        },
+        "cf5_priority_comparable_count": len(gh_prios),
+        "cf5_priority_exact_agreement_pct": round(
+            100.0 * sum(a == b for a, b in zip(gh_prios, hu_prios, strict=True)) / len(gh_prios), 2
+        )
+        if gh_prios
+        else None,
+        "cf5_priority_qwk_vs_human": compute_quadratic_weighted_kappa(gh_prios, hu_prios)
+        if gh_prios
+        else None,
+        "cf5_priority_confusion_matrix_cf5_vs_human": {
+            r: {c: prio_cm[r][c] for c in CANONICAL_PRIORITIES} for r in CANONICAL_PRIORITIES
+        },
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m triage.eval.gold_set",
+        description="GARVIS Stage F — S3 Blind Gold Set Export & Forensic Validation CLI.",
+    )
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_exp = sub.add_parser("export", help="Export blank blind Pass-1 (150) & Pass-2 (50) sheets.")
+    p_exp.add_argument("--primary", type=Path, required=True)
+    p_exp.add_argument("--out-dir", type=Path, required=True)
+    p_exp.add_argument("--seed", type=int, default=42)
+
+    p_v1 = sub.add_parser("validate-pass1", help="Forensically validate completed Pass-1 CSV.")
+    p_v1.add_argument("--pass1", type=Path, required=True)
+    p_v1.add_argument("--sealed-key", type=Path, required=True)
+
+    p_ag = sub.add_parser(
+        "evaluate-agreement",
+        help="Validate Pass-1 & Pass-2, enforce >=24h gap, and score Cohen's Kappa + QWK + CF5.",
+    )
+    p_ag.add_argument("--pass1", type=Path, required=True)
+    p_ag.add_argument("--pass2", type=Path, required=True)
+    p_ag.add_argument("--sealed-key", type=Path, required=True)
+    p_ag.add_argument("--min-gap-hours", type=float, default=24.0)
+
+    args = parser.parse_args(argv)
+    if args.cmd == "export":
+        res = export_s3_gold_annotation_sheets(
+            primary_parquet=args.primary,
+            output_dir=args.out_dir,
+            seed=args.seed,
+        )
+        print(json.dumps(res, indent=2))
+        return 0
+    if args.cmd == "validate-pass1":
+        res = evaluate_priority_against_cf5(
+            pass1_completed_csv=args.pass1,
+            sealed_key_json=args.sealed_key,
+        )
+        print(json.dumps(res, indent=2))
+        return 0 if res["priority_benchmark_valid"] else 2
+    if args.cmd == "evaluate-agreement":
+        v1 = validate_completed_gold_sheet(
+            completed_csv=args.pass1, sealed_key_json=args.sealed_key, sheet_kind="pass1"
+        )
+        v2 = validate_completed_gold_sheet(
+            completed_csv=args.pass2, sealed_key_json=args.sealed_key, sheet_kind="pass2"
+        )
+        ag = evaluate_blind_reannotation_agreement(
+            pass1_completed_csv=args.pass1,
+            pass2_completed_csv=args.pass2,
+            sealed_key_json=args.sealed_key,
+            min_gap_hours=args.min_gap_hours,
+        )
+        cf5 = evaluate_priority_against_cf5(
+            pass1_completed_csv=args.pass1, sealed_key_json=args.sealed_key
+        )
+        ok = v1["valid"] and v2["valid"] and ag["gap_interval_violations"] == 0
+        print(
+            json.dumps(
+                {
+                    "accepted": ok,
+                    "pass1_validation": v1,
+                    "pass2_validation": v2,
+                    "intra_rater_agreement": ag,
+                    "cf5_evaluation": cf5,
+                },
+                indent=2,
+            )
+        )
+        return 0 if ok else 2
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

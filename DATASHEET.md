@@ -3,7 +3,7 @@
 **Product:** GARVIS — *GitHub Automated Repository Validation & Intelligence System* (*Your Repository. Our Intelligence.*)  
 **Authoritative Specification:** `Doomsnight_Issue_Triage_Omega_Roadmap_v4.txt` (Blueprint v4.0)  
 **Format:** Gebru et al., *Datasheets for Datasets* (2021)  
-**Version:** `0.2.0-pre-freeze` (2026-12-16 — Stage C BP-10 Cleaning, CF5 Priority Map, Stage E Split Architecture, Stage F S3 Blind Gold Export, and Stage G Slices Complete; Full `228,869`-Row Stage D Semantic Deduplication & `data/splits/frozen_splits.json` Pending T4 GPU Embedding Return)
+**Version:** `0.2.1-remediated-pre-freeze` (2026-12-18 — Stage C v2 Zero-Leakage Hygiene Complete [`227,632` primary rows, `0` BPO/Swift-Jira/mergebot/`closed_at` leaks], Stage D Star-Bounded Canonical Clustering & `91,245`-Row T4 Delta-Patch Handoff Complete, Stage F Rubric & Forensic Validator + Refreshed Blank `gold_audit_v2` Sheets Exported; Awaiting T4 v2 Delta Embedding Return to Freeze `frozen_splits.json` and Human Pass-1/24h-Pass-2 Annotation)
 
 ---
 
@@ -58,51 +58,58 @@ To maintain complete scientific transparency without silently reinterpreting Blu
   - Baseline `security` **removed** from `P0` (`33.1%` non-bug, `18.55%` conflict rate; handled exclusively by `security_intent` detector + Blueprint `P1` guardrail).
   - `12` strictly portable global aliases added across `P0`–`P3`; `6` clean single-repo aliases strictly isolated under `repo_scoped_mapping` (`rust-lang/rust`: `p-critical`/`p-high`/`p-medium`/`p-low`; `golang/go`: `critical`; `moby/moby`: `priority/p0` — explicitly excluded from `pingcap/tidb` where `priority/P0` was `93.2%` legacy feature epics).
   - Explicitly rejected: `type-security`, `type:security`, `moderate` (contributor difficulty in `scikit-learn`), `release-blocker` (`65.8%` docs in Go), `priority/release-blocker` (`38.2%` conflict), `priority/backlog`, `priority/p4`.
-  - **Empirical yield on `228,869` primary rows:** **`21,278`** weak priority labels across `17` repos (`4` full 4-level repos: `moby/moby`, `pingcap/tidb`, `ray-project/ray`, `rust-lang/rust`; `1/HHI = 3.39`; `143` conflicts [`0.67%`]; `P0: 2,682 [95.2% bug]`, `P1: 9,279`, `P2: 6,587`, `P3: 2,730`; `0` cross-repo leaks).
+  - **Empirical yield on `227,632` v2 primary rows (unchanged from v1):** **`21,278`** weak priority labels across `17` repos (`4` full 4-level repos: `moby/moby`, `pingcap/tidb`, `ray-project/ray`, `rust-lang/rust`; `1/HHI = 3.39`; `143` conflicts [`0.67%`]; `P0: 2,682 [95.15% bug]`, `P1: 9,279`, `P2: 6,587`, `P3: 2,730`; `0` cross-repo leaks). Independent human priority evaluation remains **pending** valid S3 Gold Set completion (`BP-13`).
 
-### 3.2 Exact BP-10 Cleaning Funnel (`data/processed/t2_cleaning_funnel_report.json`)
+### 3.2 Exact BP-09 / BP-10 Cleaning Funnel — Version 2 Remediated (`data/processed/t2_cleaning_funnel_report_v2.json`)
+
+*(Original v1 outputs `t2_primary_cleaned.parquet` [`0855f635...`, `228,869` rows] and `t2_future_drift_cleaned.parquet` [`93bf7459...`, `6,186` rows] remain preserved untouched for historical auditability.)*
 
 Every drop from raw ingestion is logged with **0 unaccounted rows**:
 
-| Funnel Stage | Exact Count |
-| :--- | ---: |
-| Total raw rows scanned (`13` S1 Parquets + `24` S2 JSONLs) | **1,065,781** |
-| Dropped pull requests (`is_pull_request == True` / `__typename != "Issue"`) | -540,423 |
-| Dropped unmapped labels | -221,638 |
-| Dropped unlabeled | -60,025 |
-| Dropped oversized C1 limits (`title > 300` or `body > 20,000` chars) | -4,275 |
-| Dropped automated CI / Release trackers | -2,624 |
-| Dropped by repo-scoped label policy | -892 |
-| Dropped null or empty body | -539 |
-| Dropped blank title after issue-form prefix strip | -170 |
-| Dropped exact SHA-256 duplicates (primary, within-repo; `0` cross-repo) | -78 |
-| Dropped bot authors | -39 |
-| Dropped too short (`< 3` words) | -17 |
-| Dropped exact SHA-256 duplicates (future-drift) | -6 |
-| **Retained Primary Exact-Unique (`<= 2026-06-03T23:59:59Z`)** | **228,869** |
-| **Retained Future-Drift (`> 2026-06-03T23:59:59Z`, separate Parquet)** | **6,186** |
+| Funnel Stage | Exact Count (`v2`) | Delta vs. `v1` |
+| :--- | ---: | ---: |
+| Total raw rows scanned (`13` S1 Parquets + `24` S2 JSONLs) | **1,065,781** | `0` |
+| Dropped pull requests (`is_pull_request == True` / `__typename != "Issue"`) | -540,423 | `0` |
+| Dropped unmapped labels | -221,638 | `0` |
+| Dropped unlabeled | -60,025 | `0` |
+| Dropped oversized C1 limits (`title > 300` or `body > 20,000` chars) | -4,275 | `0` |
+| Dropped automated CI / Release trackers (title rules) | -2,624 | `0` |
+| Dropped too short (`< 3` words) after Stage C v2 BPO/Jira/HTML-comment strip | -1,063 | `+1,063` |
+| Dropped by repo-scoped label policy | -892 | `0` |
+| Dropped null or empty body | -539 | `0` |
+| Dropped automated `rust-lang/rust` `mergebot` CI notices (body rule) | -174 | `+174` |
+| Dropped blank title after issue-form prefix strip | -170 | `0` |
+| Dropped exact SHA-256 duplicates (primary, within-repo; `0` cross-repo) | -78 | `0` |
+| Dropped bot authors | -39 | `0` |
+| Dropped too short (`< 3` words, pre-hygiene) | -17 | `0` |
+| Dropped exact SHA-256 duplicates (future-drift) | -6 | `0` |
+| **Retained Primary Exact-Unique `v2` (`<= 2026-06-03T23:59:59Z`, `SHA-256: 283c12a6...`)** | **227,632** | **`-1,237`** |
+| **Retained Future-Drift `v2` (`> 2026-06-03T23:59:59Z`, `SHA-256: cb3bdef5...`)** | **6,186** | `0` |
 
-- **Primary Four-Class Distribution (`228,869`):** `bug = 146,112` (`63.84%`), `feature = 47,828` (`20.90%`), `documentation = 18,267` (`7.98%`), `question = 16,662` (`7.28%`).
-- **Primary Trailing-60-Day Window (`2026-04-04T20:01:15Z .. 2026-06-03T23:59:59Z`):** `3,825` (`bug: 2,579`, `feature: 895`, `documentation: 217`, `question: 134`).
-- **Zero Post-Creation Leakage:** Import-time schema invariant guarantees `0` forbidden `t > 0` columns (`comments`, `reactions`, `closed_at`, `updated_at`, `state`, `state_reason`, `author_association`, `assignees`, `milestone`, `locked`, `pull_request`, `author`) in all cleaned Parquets.
+- **Primary `v2` Four-Class Distribution (`227,632`):** `bug = 145,506` (`63.92%`), `feature = 47,417` (`20.83%`), `documentation = 18,048` (`7.93%`), `question = 16,661` (`7.32%`).
+- **Primary `v2` Trailing-60-Day Window (`2026-04-04T20:01:15Z .. 2026-06-03T23:59:59Z`):** **`3,825`** (`bug: 2,579`, `feature: 895`, `documentation: 217`, `question: 134` — `100%` preserved).
+- **Zero Post-Creation Leakage (Schema + Text-Embedded):** `0` forbidden `t > 0` schema columns AND verified **`0`** surviving CPython BPO tables, **`0`** embedded `closed_at`/`updated_at` dates, **`0`** `gh-linked-prs`/`gh-pr-number` blocks, **`0`** Swift Jira metadata tables/`Additional Detail from JIRA` (`|Type|`, `|Labels|`, `|Priority|`), and **`0`** Rust `mergebot` notices across all `227,632` primary + `6,186` future-drift rows.
 
 ---
 
-## 4. Preprocessing, Privacy, Security & Evaluation Slices
+## 4. Preprocessing, Privacy, Security, Deduplication & Evaluation Slices
 
-- **C1 Sanitization:** Unicode NFKC normalization, null-byte and Trojan-Source bidi/zero-width stripping (`288` primary issues had bidi/zero-width codepoints stripped), payload length enforcement (`title <= 300`, `body <= 20,000`).
-- **C6 PII & Secret Scrubbing:** Deterministic regex scrubbing of GitHub tokens (`gh[pousr]_`, `github_pat_`), AWS keys (`AKIA`/`ASIA`), JWTs, paired & unclosed PEM private keys (`private_key_unclosed` hardened after catching truncated PEM header on `pingcap/tidb#60209`), emails, and IPv4s prior to persistence (`19,583` primary issues redacted). External GPU transfer package (`t2_primary_embed_input.parquet`, `78.31 MB`) exports ONLY `3` C6-scrubbed columns (`row_index`, `record_uid`, `text_stripped`) with `0` unredacted secret patterns.
-- **Creation-Time Structural Features (`t = 0`, extracted BEFORE text modification):** `has_code_block` (`167,312` / `73.1%`), `has_traceback` (`26,462` / `11.6%`), `log_line_count`, `char_len`, `lang_code` (`1,632` non-English primary issues detected).
-- **Code Collapse & Masking:** Fenced code blocks collapsed to `[CODE]` preserving top-2 and bottom-2 error/meaningful lines; URLs -> `<URL>`, `@mentions` -> `<USER>`, hex hashes -> `<HASH>`. Paired `text_raw` and `text_stripped` (`81,531` body template headers + `21,191` title prefixes stripped) generated for shortcut ablation.
-- **Held-Out Evaluation Slices (`Stage G`, `0` overlap with `22,979` protected `train_repos + val_cal` rows):**
-  - **Non-English Eval Slice:** `634` held-out non-English issues across `9` languages (`val_select: 395`, `test_repos: 209`, `test_temporal: 30`; `zh=208`, `pt=203`, `ru=193`, `ja=11`, `ko=9`, `fr=4`, `es=2`, `de=2`, `hi=2`).
-  - **Linked-Duplicate Eval Slice:** `37` strictly held-out causal explicit `duplicate of #N` pairs across `9` repos (`val_select: 19`, `test_repos: 13`, `test_temporal: 5`; `106` total corpus-wide).
+- **C1 Sanitization:** Unicode NFKC normalization, null-byte and Trojan-Source bidi/zero-width stripping (`288` primary issues), payload length enforcement (`title <= 300`, `body <= 20,000`).
+- **C6 PII & Secret Scrubbing:** Deterministic regex scrubbing of GitHub tokens, AWS keys, JWTs, paired & unclosed PEM private keys, emails, and IPv4s prior to persistence (`19,580` v2 primary issues redacted; `0` unredacted secret hits in both v1 and v2 GPU transfer packages).
+- **Stage C v2 Migration & Template Hygiene (`BP-09`/`BP-10`):**
+  - CPython BPO migration tables, `<details><summary>Show more details</summary>` post-creation dumps, and `<!-- gh-linked-prs -->`/`<!-- gh-pr-number -->` blocks stripped on **`44,890`** issues (`36,284` title-only after stripping BPO metadata cards).
+  - Swift Jira metadata tables, `Additional Detail from JIRA`, and post-creation Jira link lists stripped on **`11,227`** issues (preserving legitimate `<summary>Environment</summary>`, descriptions, and code examples).
+  - HTML comments (`<!-- ... -->` outside fenced code blocks, including multiline, nested, and malformed/unclosed template comments) stripped on **`35,387`** issues (`99.43%` reduction; only `254` legitimate XML/HTML code-fence examples or meta-issues about HTML comments remain).
+- **Creation-Time Structural Features (`t = 0`, extracted on migration-decontaminated text BEFORE code collapse):** `has_code_block` (`129,976` / `57.1%` — removing `37,336` false positives previously caused by BPO migration bot code fences), `has_traceback` (`26,330` / `11.6%`), `log_line_count`, `char_len`, `lang_code`.
+- **Code Collapse & Masking:** Fenced code blocks collapsed to `[CODE]` preserving top-2 and bottom-2 error/meaningful lines; URLs -> `<URL>`, `@mentions` -> `<USER>`, hex hashes -> `<HASH>`. Paired `text_raw` and `text_stripped` (`92,638` body template headers + `21,180` title prefixes stripped) generated for shortcut ablation.
+- **Stage D Bounded Semantic Deduplication (`BP-11`):** Replaced single-linkage Union-Find (which failed audit due to `58.97%` transitive chaining) with deterministic **earliest-first star-bounded canonical clustering** enforcing `cosine_to_canonical > 0.95` directly against the canonical root (zero transitive chaining) + false-positive safeguards (conflicting canonical classes flagged never silently merged; repetitive telemetry/boilerplate divergence, distinct technical identifiers, materially different body descriptions, and suspicious large clusters flagged).
+- **Held-Out Evaluation Slices (`Stage G`):** Pre-freeze v1 slices (`634` held-out non-English across `9` languages; `37` held-out causal linked-duplicate pairs across `9` repos; `0` overlap with protected `train + val_cal`) are preserved under `data/processed/eval_slices/`; `eval_slices_v2/` will be regenerated strictly from `t2_primary_deduped_v2.parquet` upon post-GPU finalization.
 
 ---
 
 ## 5. Pending Pre-Phase-3 Milestones & Known Limitations
 
-1. **Pre-Split Semantic Near-Deduplication (`BP-11`, Option D1):** Full `228,869`-row `BAAI/bge-small-en-v1.5` embedding generation is staged for Colab/Kaggle T4 GPU (`notebooks/garvis_stage_d_bge_t4_embed.ipynb`, `docs/STAGE_D_GPU_RUNBOOK.md`). Local post-transfer SHA-256 verification and `cosine > 0.95` clustering (`t2_primary_deduped.parquet`) will execute immediately once `t2_primary_bge_embeddings.npy` returns.
-2. **Frozen 2D Orthogonal Splits:** `data/splits/frozen_splits.json` is intentionally **NOT YET WRITTEN**; it will be frozen strictly from `t2_primary_deduped.parquet` after Option D1 clustering completes.
-3. **S3 Human Gold Set Annotation:** Blind Pass-1 (`150` issues) and Pass-2 (`50` reshuffled issues) sheets are exported under `data/processed/gold_audit/` with empty human columns; human labeling and 24-hour blind re-annotation QWK verification are pending annotator completion.
-4. **Known Limitations:** Class imbalance (`63.84%` bug vs `7.28%` question) requires Blueprint's inverse-sqrt class weighting and Macro-F1 / worst-repo evaluation; GitHub priority labels are weak supervision targets validated independently against the S3 Gold Set; `37` explicit text-linked held-out duplicate pairs is modest and will be reported honestly with confidence intervals.
+1. **Stage D v2 T4 GPU Embedding Patch/Regen (`BP-11`):** Exact delta audit proved **`136,387` (`59.92%`)** v2 rows are byte-identical to verified v1 embeddings (`9900b162...`) and **`91,245` (`40.08%`)** require T4 GPU re-embedding. Both transfer packages are exported under `data/processed/gpu_handoff_v2/` (`t2_v2_changed_embed_input.parquet` [`21.73 MB`, `~6.6 min` on T4] and `t2_v2_full_embed_input.parquet` [`77.72 MB`, `~16.6 min` on T4]) with notebook `notebooks/garvis_stage_d_v2_bge_t4_embed.ipynb`.
+2. **Frozen 2D Orthogonal Splits & Stage G v2 Reconciliation (`BP-05`, `BP-12`, `BP-15`):** `data/splits/frozen_splits.json` is intentionally **NOT YET WRITTEN**; one-command `python -m triage.clean.remediation_finalize --mode delta_patch` will assemble/verify v2 embeddings (32-row stratified `>= 0.98` parity), execute star-bounded dedup, freeze `frozen_splits.json` (+ SHA-256), and regenerate `eval_slices_v2/` immediately after T4 return.
+3. **S3 Human Gold Set Re-Annotation (`BP-13`, `BP-14`):** Previous Pass-1 failed independent audit (`149/150` inverted `type -> priority` bijection, batch timestamps, missing Pass-2). Authoritative rubric (`docs/GOLD_ANNOTATION_RUBRIC.md`), fail-closed forensic validator (`python -m triage.eval.gold_set`), and refreshed blank 150-row/50-row sheets (`data/processed/gold_audit_v2/`, zero pre-filled cells, `annotator_id` added) are ready; genuine human Pass-1 completion + mandatory `>= 24`-hour wait + blind Pass-2 completion remain **pending human execution**.
+4. **Known Limitations:** Class imbalance (`63.92%` bug vs `7.32%` question) requires Blueprint's inverse-sqrt class weighting and Macro-F1 / worst-repo evaluation; `web_frameworks` depth is thin (`3` admitted repos, `1` `train_only`); `36,284` legacy CPython BPO issues are title-only after removing post-creation migration metadata; GitHub CF5 priority labels are weak supervision targets pending valid S3 Gold Set validation; linked-duplicate eval subset size is modest (`~37` pairs) and will be reported with confidence intervals.
