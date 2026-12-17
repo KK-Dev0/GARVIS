@@ -1,0 +1,143 @@
+{
+  "schema_version": "1.0",
+  "output_tag": "v2_1",
+  "frozen_splits_filename": "frozen_splits.json",
+  "frozen_splits_sha256": "b8939f93619c79865e3c7f2b2c4afa8d42e3251288f94906633a95b7f41470a5",
+  "payload_sha256": "dbbb5d519af42b353f4305e48e85f72e5ccc7ce005dccc0326b4830b1737358a",
+  "source_parquet_name": "t2_primary_deduped_v2_1.parquet",
+  "source_parquet_sha256": "1f96f721b58731163c426b78b90d9ffaebbe23d3ea1b111d98bb57c1d443fcb6",
+  "integrity_audit": {
+    "verified": true,
+    "violation_count": 0,
+    "total_assigned_records": 142989,
+    "unique_content_hashes": 142989,
+    "max_train_repo_count": 500,
+    "max_repos_per_org_observed": 2
+  },
+  "split_stats": {
+    "train_repos": {
+      "count": 9908,
+      "repo_count": 23,
+      "classes": {
+        "bug": 5951,
+        "feature": 2875,
+        "documentation": 678,
+        "question": 404
+      },
+      "repos": {
+        "11ty/buildawesome": 305,
+        "argoproj/argo-cd": 500,
+        "cert-manager/cert-manager": 500,
+        "golang/go": 500,
+        "helm/helm": 481,
+        "jgm/pandoc": 500,
+        "junegunn/fzf": 269,
+        "meta/docusaurus": 500,
+        "mlflow/mlflow": 500,
+        "moby/moby": 500,
+        "opentofu/opentofu": 500,
+        "optuna/optuna": 337,
+        "pandas-dev/pandas": 500,
+        "pingcap/tidb": 500,
+        "prometheus/prometheus": 394,
+        "pytest-dev/pytest": 196,
+        "quarto-dev/quarto-cli": 500,
+        "redis/redis": 276,
+        "remix-run/react-router": 500,
+        "rust-lang/rust": 500,
+        "swiftlang/swift": 500,
+        "vllm-project/vllm": 500,
+        "vuejs/docs": 150
+      }
+    },
+    "val_cal": {
+      "count": 13003,
+      "repo_count": 4,
+      "classes": {
+        "bug": 6883,
+        "feature": 2253,
+        "documentation": 1018,
+        "question": 2849
+      },
+      "repos": {
+        "ansible/ansible": 2022,
+        "astral-sh/ruff": 3176,
+        "astral-sh/uv": 5836,
+        "scipy/scipy": 1969
+      }
+    },
+    "val_select": {
+      "count": 80990,
+      "repo_count": 4,
+      "classes": {
+        "bug": 44949,
+        "feature": 17218,
+        "documentation": 9534,
+        "question": 9289
+      },
+      "repos": {
+        "ClickHouse/ClickHouse": 13987,
+        "facebook/react": 2076,
+        "microsoft/TypeScript": 14821,
+        "python/cpython": 50106
+      }
+    },
+    "test_repos": {
+      "count": 35849,
+      "repo_count": 6,
+      "classes": {
+        "bug": 22787,
+        "feature": 10263,
+        "documentation": 2391,
+        "question": 408
+      },
+      "repos": {
+        "eslint/eslint": 1263,
+        "etcd-io/etcd": 1229,
+        "kubernetes/kubernetes": 22148,
+        "ray-project/ray": 6163,
+        "scikit-learn/scikit-learn": 1554,
+        "typst/typst": 3492
+      }
+    },
+    "test_temporal": {
+      "count": 3239,
+      "repo_count": 27,
+      "classes": {
+        "bug": 2237,
+        "feature": 709,
+        "documentation": 160,
+        "question": 133
+      },
+      "repos": {
+        "11ty/buildawesome": 1,
+        "ClickHouse/ClickHouse": 168,
+        "ansible/ansible": 45,
+        "argoproj/argo-cd": 164,
+        "astral-sh/ruff": 60,
+        "astral-sh/uv": 179,
+        "cert-manager/cert-manager": 16,
+        "facebook/react": 23,
+        "golang/go": 161,
+        "helm/helm": 9,
+        "jgm/pandoc": 57,
+        "junegunn/fzf": 14,
+        "meta/docusaurus": 17,
+        "microsoft/TypeScript": 15,
+        "mlflow/mlflow": 139,
+        "moby/moby": 64,
+        "opentofu/opentofu": 40,
+        "optuna/optuna": 12,
+        "pandas-dev/pandas": 51,
+        "pingcap/tidb": 157,
+        "pytest-dev/pytest": 6,
+        "python/cpython": 655,
+        "quarto-dev/quarto-cli": 94,
+        "rust-lang/rust": 329,
+        "scipy/scipy": 38,
+        "swiftlang/swift": 71,
+        "vllm-project/vllm": 654
+      }
+    }
+  }
+}
