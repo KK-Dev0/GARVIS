@@ -1,0 +1,18 @@
+<div class="panel">
+  <h3>Influential Phrases ({{ explanation.method }})</h3>
+  {% if explanation.elapsed_ms is defined %}
+  <p class="text-muted mono">Evaluated {{ explanation.variants_evaluated }} occlusion variants in {{ explanation.elapsed_ms }} ms on CPU.</p>
+  {% endif %}
+  {% if explanation.phrases %}
+  <div class="phrase-list">
+    {% for item in explanation.phrases %}
+    <span class="phrase-chip">
+      {{ item.phrase }}
+      <span class="text-muted">({% if item.contribution is defined %}+{{ item.contribution }}{% else %}{{ item.probability_drop }}{% endif %})</span>
+    </span>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-muted">No strong positive token contributions found in this issue text.</p>
+  {% endif %}
+</div>

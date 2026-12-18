@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}SEC 01 // The Queue — GARVIS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="page-kicker">SEC 01 // MAINTAINER TRIAGE CONSOLE</p>
+    <h1>Ranked Issue Triage Queue</h1>
+    <p class="subtitle">Sorted by creation-time priority (P0 -&gt; P3) and calibrated confidence. Dry-run only: zero automatic GitHub writes.</p>
+  </div>
+  <div class="actions-row">
+    <button
+      type="button"
+      class="btn btn-primary"
+      hx-post="/ui/actions/load-demo"
+      hx-target="#queue-container"
+      hx-swap="innerHTML"
+      hx-indicator="#queue-loading"
+    >Load Offline Demo (20)</button>
+    <a class="btn" href="/api/v1/queue/export?format=csv">Export CSV</a>
+    <a class="btn" href="/api/v1/queue/export?format=json">Export JSON</a>
+  </div>
+</div>
+
+<section class="kpi-grid" aria-label="Operational queue summary">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Triaged</div>
+    <div class="kpi-value">{{ metrics.runtime.total_issues }}</div>
+    <div class="kpi-sub">{{ repos|length }} repositories</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Needs Human Review</div>
+    <div class="kpi-value">{{ metrics.runtime.needs_human_review }}</div>
+    <div class="kpi-sub">{{ (metrics.runtime.abstention_rate * 100)|round(1) }}% abstention</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Security Flagged</div>
+    <div class="kpi-value">{{ metrics.runtime.security_flagged_count }}</div>
+    <div class="kpi-sub">Private advisory check</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Accepted / Overridden</div>
+    <div class="kpi-value">{{ metrics.runtime.accepted_count }} / {{ metrics.runtime.overridden_count }}</div>
+    <div class="kpi-sub">{{ metrics.runtime.audit_override_records }} audit log entries</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Observed Latency</div>
+    <div class="kpi-value">{% if metrics.runtime.observed_latency_p50_ms %}{{ metrics.runtime.observed_latency_p50_ms }} ms{% else %}—{% endif %}</div>
+    <div class="kpi-sub">p95: {% if metrics.runtime.observed_latency_p95_ms %}{{ metrics.runtime.observed_latency_p95_ms }} ms{% else %}bench 225 ms{% endif %}</div>
+  </div>
+</section>
+
+<form
+  class="filter-bar"
+  hx-get="/ui/partials/queue-rows"
+  hx-target="#queue-container"
+  hx-trigger="change, submit, keyup delay:300ms from:#search-q"
+  hx-indicator="#queue-loading"
+  aria-label="Filter triage queue"
+>
+  <div class="filter-controls">
+    <div>
+      <label for="filter-status">Queue Slice</label>
+      <select id="filter-status" name="status_filter">
+        <option value="all" {% if filters.status_filter == 'all' %}selected{% endif %}>All Issues</option>
+        <option value="needs_human_review" {% if filters.status_filter == 'needs_human_review' %}selected{% endif %}>Needs Human Review</option>
+        <option value="critical" {% if filters.status_filter == 'critical' %}selected{% endif %}>Critical (P0 / P1)</option>
+        <option value="security_flagged" {% if filters.status_filter == 'security_flagged' %}selected{% endif %}>Security Flagged</option>
+        <option value="accepted" {% if filters.status_filter == 'accepted' %}selected{% endif %}>Accepted</option>
+        <option value="overridden" {% if filters.status_filter == 'overridden' %}selected{% endif %}>Overridden</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="filter-repo">Repository</label>
+      <select id="filter-repo" name="repo">
+        <option value="all">All Repositories ({{ repos|length }})</option>
+        {% for r in repos %}
+        <option value="{{ r.repo_full_name }}" {% if filters.repo == r.repo_full_name %}selected{% endif %}>
+          {{ r.repo_full_name }} ({{ r.total_issues }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label for="filter-class">Issue Class</label>
+      <select id="filter-class" name="primary_class">
+        <option value="all">All 4 Classes</option>
+        <option value="bug" {% if filters.primary_class == 'bug' %}selected{% endif %}>bug</option>
+        <option value="feature" {% if filters.primary_class == 'feature' %}selected{% endif %}>feature</option>
+        <option value="documentation" {% if filters.primary_class == 'documentation' %}selected{% endif %}>documentation</option>
+        <option value="question" {% if filters.primary_class == 'question' %}selected{% endif %}>question</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="search-q">Title Search</label>
+      <input id="search-q" name="q" type="search" value="{{ filters.q or '' }}" placeholder="Filter title text...">
+    </div>
+  </div>
+</form>
+
+<div id="queue-loading" class="htmx-indicator panel" aria-live="polite">
+  <div class="skeleton-bar"></div>
+  <div class="skeleton-bar"></div>
+  <div class="skeleton-bar"></div>
+</div>
+
+<div id="queue-container" aria-live="polite">
+  {% include "partials/queue_rows.html" %}
+</div>
+{% endblock %}

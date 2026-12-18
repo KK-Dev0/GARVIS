@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}SEC 03 // Ingest &amp; Adversarial Sandbox — GARVIS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="page-kicker">SEC 03 // INGESTION &amp; SECURITY SANDBOX</p>
+    <h1>Ingest Issues &amp; Test Adversarial Defenses</h1>
+    <p class="subtitle">Every submission passes C1 Unicode/length bounds, C6 PII/secret scrubbing, C3 nh3 Markdown XSS sanitization, and C7 dry-run enforcement.</p>
+  </div>
+  <div class="actions-row">
+    <a class="btn" href="/">View Triage Queue</a>
+  </div>
+</div>
+
+{% if flash %}
+<div class="alert {% if flash.kind == 'error' %}alert-hazard{% else %}alert-signal{% endif %}" role="status">
+  <strong>{{ flash.title }}:</strong> {{ flash.message }}
+  {% if flash.issue_id %}
+    <a class="btn btn-sm" href="/issues/{{ flash.issue_id }}">Inspect Issue #{{ flash.issue_id }}</a>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="grid-2">
+  <section class="panel" aria-labelledby="single-triage-heading">
+    <h2 id="single-triage-heading">Manual Single-Issue Triage</h2>
+    <form method="post" action="/ui/import/single">
+      <div class="form-field">
+        <label for="st-repo">Repository Slug (owner/repo, C4 validated)</label>
+        <input id="st-repo" name="repo_full_name" type="text" value="garvis-demo/sandbox" required>
+      </div>
+      <div class="form-field">
+        <label for="st-title">Issue Title (max 300 chars)</label>
+        <input id="st-title" name="title" type="text" placeholder="e.g., RuntimeError crash on startup with Python 3.12" required>
+      </div>
+      <div class="form-field">
+        <label for="st-body">Issue Body (Markdown supported, max 20,000 chars)</label>
+        <textarea id="st-body" name="body" placeholder="Steps to reproduce, version, OS, expected vs actual behavior, logs..."></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">Run Local CPU Triage</button>
+    </form>
+  </section>
+
+  <div>
+    <section class="panel" aria-labelledby="demo-heading">
+      <h2 id="demo-heading">Offline Demo Bundle (20 Disjoint Scenarios)</h2>
+      <p class="subtitle">Idempotently loads <code>data/sample/demo_issues.jsonl</code> covering P0 crashes, security disclosures, duplicates, non-English, and adversarial cases with zero network calls.</p>
+      <form method="post" action="/ui/import/demo">
+        <button type="submit" class="btn btn-primary">Load 20 Offline Demo Issues</button>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="gh-heading">
+      <h2 id="gh-heading">Public GitHub Repo Import (C4 SSRF + C7 Read-Only)</h2>
+      <p class="subtitle">Hits <code>https://api.github.com</code> exclusively (<code>follow_redirects=False</code>, PRs excluded, zero writes).</p>
+      <form method="post" action="/ui/import/github">
+        <div class="grid-2">
+          <div class="form-field">
+            <label for="gh-repo">Public Repository (owner/repo)</label>
+            <input id="gh-repo" name="repo_full_name" type="text" placeholder="astral-sh/ruff" required>
+          </div>
+          <div class="form-field">
+            <label for="gh-limit">Max Open Issues (1–100)</label>
+            <input id="gh-limit" name="limit" type="number" min="1" max="100" value="15">
+          </div>
+        </div>
+        <button type="submit" class="btn">Import Read-Only (DRY-RUN)</button>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="batch-heading">
+      <h2 id="batch-heading">Batch File Upload (.jsonl / .csv, max 500)</h2>
+      <form method="post" action="/ui/import/batch" enctype="multipart/form-data">
+        <div class="form-field">
+          <label for="batch-file">Select UTF-8 .jsonl or .csv issue file</label>
+          <input id="batch-file" name="file" type="file" accept=".jsonl,.json,.csv" required>
+        </div>
+        <button type="submit" class="btn">Upload &amp; Triage Batch</button>
+      </form>
+    </section>
+  </div>
+</div>
+
+<section class="panel" aria-labelledby="sandbox-heading">
+  <h2 id="sandbox-heading">1-Click Adversarial Security &amp; Abstention Sandbox (C1–C8)</h2>
+  <p class="subtitle">Launch deterministic hostile and edge-case payloads to verify anti-stuffing, prompt-injection immunity, XSS stripping, PII scrubbing, and abstention live.</p>
+  <div class="actions-row">
+    <form method="post" action="/ui/sandbox/run">
+      <input type="hidden" name="scenario" value="keyword_stuffed_p0">
+      <button type="submit" class="btn btn-danger">[C8] Keyword-Stuffed P0 Spam</button>
+    </form>
+    <form method="post" action="/ui/sandbox/run">
+      <input type="hidden" name="scenario" value="bidi_prompt_injection">
+      <button type="submit" class="btn btn-danger">[C1/C8] Trojan-Source Bidi + Prompt Injection</button>
+    </form>
+    <form method="post" action="/ui/sandbox/run">
+      <input type="hidden" name="scenario" value="xss_markdown_attack">
+      <button type="submit" class="btn btn-danger">[C3] XSS Markdown Payload</button>
+    </form>
+    <form method="post" action="/ui/sandbox/run">
+      <input type="hidden" name="scenario" value="secret_leak_issue">
+      <button type="submit" class="btn btn-danger">[C6] GitHub/AWS Secret Leak</button>
+    </form>
+    <form method="post" action="/ui/sandbox/run">
+      <input type="hidden" name="scenario" value="ambiguous_two_word">
+      <button type="submit" class="btn">[B7] 2-Word Ambiguous Abstention</button>
+    </form>
+    <form method="post" action="/ui/sandbox/run">
+      <input type="hidden" name="scenario" value="non_english_zh">
+      <button type="submit" class="btn">[B9] Non-English Human Review</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

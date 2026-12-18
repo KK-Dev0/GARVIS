@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}SEC 05 // Model Card, Security &amp; Audit — GARVIS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="page-kicker">SEC 05 // MODEL CARD, SECURITY CONTROLS &amp; MANIFEST INTEGRITY</p>
+    <h1>GARVIS Architecture, Security &amp; Governance</h1>
+    <p class="subtitle">GitHub Automated Repository Validation &amp; Intelligence System — Deterministic CPU inference with verifiable SHA-256 artifact integrity.</p>
+  </div>
+</div>
+
+<section class="panel" aria-labelledby="manifest-heading">
+  <h2 id="manifest-heading">C5 Verified Artifact Manifest (`results/manifest.json`)</h2>
+  <p class="subtitle">
+    Status:
+    {% if vault.manifest.verified %}
+      <span class="badge badge-ok">[VERIFIED] {{ vault.manifest.artifact_count }} SAFE ARTIFACTS (ZERO PICKLE/JOBLIB)</span>
+    {% else %}
+      <span class="badge badge-p0">[!] MANIFEST VERIFICATION FAILED — M1 FALLBACK REQUIRED</span>
+    {% endif %}
+  </p>
+  {% if vault.manifest.artifacts %}
+  <div class="table-wrap">
+    <table class="tactical-table">
+      <caption>Every model and tokenizer loaded by GARVIS is verified against SHA-256 checksums before execution</caption>
+      <thead>
+        <tr><th scope="col">Key</th><th scope="col">Path</th><th scope="col">Type</th><th scope="col">Bytes</th><th scope="col">SHA-256</th></tr>
+      </thead>
+      <tbody>
+        {% for key, ent in vault.manifest.artifacts.items() %}
+        <tr>
+          <td class="mono"><strong>{{ key }}</strong></td>
+          <td class="mono">{{ ent.relative_path }}</td>
+          <td class="mono">{{ ent.artifact_type }}</td>
+          <td class="mono">{{ ent.size_bytes }}</td>
+          <td class="mono text-muted">{{ ent.sha256[:24] }}...</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+
+<div class="grid-2">
+  <section class="panel" aria-labelledby="sec-heading">
+    <h2 id="sec-heading">Blueprint v4.0 Security Controls (C1–C8)</h2>
+    <ul class="checklist">
+      <li><span class="badge badge-ok">[C1]</span> Unicode NFKC, bidi/zero-width/null strip, title &lt;= 300 &amp; body &lt;= 20,000 (HTTP 413)</li>
+      <li><span class="badge badge-ok">[C2]</span> GitHub webhook HMAC-SHA256 (`compare_digest`) + SQLite UUID replay guard (HTTP 401/409)</li>
+      <li><span class="badge badge-ok">[C3]</span> Server-side `markdown-it-py(html=False)` + `nh3` + strict `default-src 'self'` CSP</li>
+      <li><span class="badge badge-ok">[C4]</span> SQLAlchemy 2.0 bound queries + `api.github.com`-only SSRF allowlist (`follow_redirects=False`)</li>
+      <li><span class="badge badge-ok">[C5]</span> Zero `pickle`/`joblib`; `.onnx` + `.safetensors` + `.json` verified via `results/manifest.json`</li>
+      <li><span class="badge badge-ok">[C6]</span> PII/secret redaction (`ghp_`, `AKIA`, JWT, PEM, email, IPv4) pre-persistence + `purge-data`</li>
+      <li><span class="badge badge-ok">[C7]</span> Dry-run enforced at startup (`TRIAGE_DRY_RUN=true`); zero automatic GitHub writes</li>
+      <li><span class="badge badge-ok">[C8]</span> Zero generative LLMs + anti-keyword-stuffing P1 cap + prompt-injection telemetry</li>
+    </ul>
+  </section>
+
+  <section class="panel" aria-labelledby="limits-heading">
+    <h2 id="limits-heading">Disclosed Limitations &amp; WCAG 2.2 AA Compliance</h2>
+    <ul>
+      <li><strong>BP-13 / BP-14 Waiver:</strong> Independent blind human Gold Set Pass-1 + &gt;=24h Pass-2 re-annotation was explicitly waived by project-owner instruction; AI-assisted review CSV is excluded from all model metrics.</li>
+      <li><strong>M3 GPU Pending:</strong> <code>distilroberta-base</code> requires external Colab/Kaggle T4 GPU execution via <code>notebooks/colab_finetune_m3.ipynb</code> + <code>triage ingest-m3</code>.</li>
+      <li><strong>Priority Weak Supervision:</strong> Cross-repo weak CF5 QWK is 0.0831; priority is presented strictly as an explainable recommendation.</li>
+      <li><strong>ONNX Occlusion Latency:</strong> Dual-core i3-5010U ONNX occlusion runs ~1.1s on-demand; fast linear attribution runs &lt;2 ms.</li>
+      <li><strong>Accessibility (E1–E5):</strong> Semantic landmarks, skip link, non-color icon+text badges, &gt;=4.5:1 dark/light contrast, toggleable shortcuts (WCAG 2.1.4), 400% zoom card reflow, and `prefers-reduced-motion`.</li>
+    </ul>
+  </section>
+</div>
+
+<section class="panel" aria-labelledby="global-audit-heading">
+  <h2 id="global-audit-heading">Global Append-Only Human Audit Trail ({{ audit.total }} records)</h2>
+  {% set audit_items = audit['items'] %}
+  {% if audit_items %}
+  <div class="table-wrap">
+    <table class="tactical-table">
+      <caption>SQLite BEFORE UPDATE / BEFORE DELETE trigger-protected maintainer review decisions</caption>
+      <thead>
+        <tr><th scope="col">ID</th><th scope="col">Issue</th><th scope="col">Action</th><th scope="col">Change</th><th scope="col">Note</th><th scope="col">Timestamp</th></tr>
+      </thead>
+      <tbody>
+        {% for row in audit_items %}
+        <tr>
+          <td class="mono">#{{ row.id }}</td>
+          <td><a class="issue-link" href="/issues/{{ row.issue_id }}">{{ row.repo_full_name }} — {{ row.issue_title[:60] }}</a></td>
+          <td><span class="badge">{{ row.action }}</span></td>
+          <td class="mono">{{ row.previous_class or '' }}/{{ row.previous_priority or '' }} -&gt; {{ row.new_class or row.previous_class or '' }}/{{ row.new_priority or row.previous_priority or '' }}</td>
+          <td>{{ row.reviewer_note or '—' }}</td>
+          <td class="mono text-muted">{{ row.created_at }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted">No maintainer accept/override decisions logged yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

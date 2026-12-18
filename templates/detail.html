@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block title %}SEC 02 // Issue #{{ issue.id }} — GARVIS{% endblock %}
+
+{% block content %}
+{% set pred = issue.prediction %}
+<div class="page-header">
+  <div>
+    <p class="page-kicker">SEC 02 // ISSUE INSPECTOR &amp; HUMAN OVERRIDE</p>
+    <h1>{{ issue.title }}</h1>
+    <p class="subtitle mono">
+      {{ issue.repo_full_name }}{% if issue.issue_number %}#{{ issue.issue_number }}{% endif %}
+      &middot; Source: {{ issue.source_type }}
+      &middot; Status: {{ issue.review_status|upper }}
+      {% if pred %}&middot; Latency: {{ pred.latency_ms|round(1) }} ms{% endif %}
+    </p>
+  </div>
+  <div class="actions-row">
+    <a class="btn" href="/">&lt;- Back to Queue</a>
+  </div>
+</div>
+
+{% if issue.security_advisory_flagged %}
+<div class="alert alert-hazard" role="alert">
+  <strong>[SEC] Private Security Advisory Recommended:</strong> Vulnerability disclosure indicators detected. Review privately before public response; minimum P1 guardrail applied.
+</div>
+{% endif %}
+
+{% if issue.keyword_stuffing_flagged or issue.prompt_injection_flagged or issue.pii_redaction_count > 0 or issue.had_bidi_or_zw %}
+<div class="alert alert-warn" role="status">
+  <strong>Security Hygiene Telemetry (C1/C6/C8):</strong>
+  {% if issue.pii_redaction_count > 0 %} <span class="badge badge-warn">PII/Secrets Redacted: {{ issue.pii_redaction_count }}</span>{% endif %}
+  {% if issue.had_bidi_or_zw %} <span class="badge badge-warn">Bidi/Zero-Width Stripped</span>{% endif %}
+  {% if issue.prompt_injection_flagged %} <span class="badge badge-sec">Prompt-Injection Ignored (Zero LLM)</span>{% endif %}
+  {% if issue.keyword_stuffing_flagged %} <span class="badge badge-warn">Urgency Stuffing Capped &lt;= P1</span>{% endif %}
+</div>
+{% endif %}
+
+<div class="split-inspector">
+  <!-- Left 62%: Safe Rendered Markdown + Influential Phrases + Audit Trail -->
+  <div>
+    <section class="panel" aria-labelledby="body-heading">
+      <div class="page-header">
+        <h2 id="body-heading">Sanitized Issue Body (C3 markdown-it-py + nh3)</h2>
+        <div class="actions-row">
+          <button
+            type="button"
+            class="btn btn-sm"
+            hx-post="/ui/partials/explain/{{ issue.id }}?mode=linear"
+            hx-target="#explain-output"
+            hx-swap="innerHTML"
+            hx-indicator="#explain-loading"
+          >Highlight Phrases (Fast Linear)</button>
+          <button
+            type="button"
+            class="btn btn-sm"
+            hx-post="/ui/partials/explain/{{ issue.id }}?mode=onnx_occlusion"
+            hx-target="#explain-output"
+            hx-swap="innerHTML"
+            hx-indicator="#explain-loading"
+          >Run ONNX Occlusion (~1.1s)</button>
+        </div>
+      </div>
+
+      <div id="explain-loading" class="htmx-indicator">
+        <div class="skeleton-bar"></div>
+      </div>
+      <div id="explain-output" aria-live="polite"></div>
+
+      <div class="markdown-body">
+        {{ issue.body_html_safe | safe }}
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="audit-heading">
+      <h2 id="audit-heading">Append-Only Review &amp; Override Audit Log ({{ issue.audit_overrides|length }})</h2>
+      {% if issue.audit_overrides %}
+      <div class="table-wrap">
+        <table class="tactical-table">
+          <caption>Immutable SQLite trigger-enforced override history for issue #{{ issue.id }}</caption>
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Action</th>
+              <th scope="col">Class Change</th>
+              <th scope="col">Priority Change</th>
+              <th scope="col">Reviewer Note</th>
+              <th scope="col">Timestamp (UTC)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for a in issue.audit_overrides|reverse %}
+            <tr>
+              <td class="mono">#{{ a.id }}</td>
+              <td><span class="badge">{{ a.action }}</span></td>
+              <td class="mono">{{ a.previous_class or '—' }} -&gt; {{ a.new_class or a.previous_class or '—' }}</td>
+              <td class="mono">{{ a.previous_priority or '—' }} -&gt; {{ a.new_priority or a.previous_priority or '—' }}</td>
+              <td>{{ a.reviewer_note or '—' }}</td>
+              <td class="mono text-muted">{{ a.created_at }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-muted">No human review actions recorded yet for this issue.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <!-- Right 38%: Probabilities, Priority, Completeness, Duplicates, Human Override Form -->
+  <div>
+    {% if pred %}
+    <section class="panel" aria-labelledby="cls-heading">
+      <h2 id="cls-heading">Calibrated Classification</h2>
+      <div class="actions-row">
+        <span class="badge badge-ok">PRIMARY: {{ (issue.effective_class or pred.primary_class)|upper }}</span>
+        {% if pred.secondary_class %}
+        <span class="badge badge-p2">+{{ pred.secondary_class|upper }} ({{ (pred.secondary_prob * 100)|round(1) }}%)</span>
+        {% endif %}
+        {% if pred.abstained %}
+        <span class="badge badge-review">[?] NEEDS HUMAN REVIEW</span>
+        {% endif %}
+      </div>
+      {% if pred.abstention_reason %}
+      <p class="text-muted">{{ pred.abstention_reason }}</p>
+      {% endif %}
+
+      <div class="form-field">
+        {% for cls_name in ['bug', 'feature', 'documentation', 'question'] %}
+        {% set p = pred.probabilities[cls_name] %}
+        <div class="prob-row">
+          <span>{{ cls_name }}</span>
+          <meter class="prob-meter" min="0" max="1" value="{{ p }}" aria-label="{{ cls_name }} probability {{ (p * 100)|round(1) }} percent">{{ (p * 100)|round(1) }}%</meter>
+          <span class="mono">{{ (p * 100)|round(1) }}%</span>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="text-muted mono">Engine: {{ pred.engine_id }} {% if pred.fallback_active %}(FALLBACK){% endif %}</p>
+    </section>
+
+    <section class="panel" aria-labelledby="pri-heading">
+      <h2 id="pri-heading">Creation-Time Priority Recommendation</h2>
+      <div class="actions-row">
+        {% set ep = issue.effective_priority or pred.priority_level %}
+        <span class="badge badge-{{ ep|lower }}">{{ ep }}</span>
+        <span class="text-muted">Strictly t=0 features (zero post-creation leakage)</span>
+      </div>
+      <ul>
+        {% for reason in pred.priority_reasons %}
+        <li class="mono text-muted">{{ reason }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="panel" aria-labelledby="check-heading">
+      <h2 id="check-heading">5-Item Completeness Checklist</h2>
+      {% set comp = pred.completeness %}
+      {% if comp and comp['items'] %}
+      <ul class="checklist">
+        {% for key, ok in comp['items'].items() %}
+        <li>
+          {% if ok %}
+            <span class="badge badge-ok">[OK]</span>
+          {% else %}
+            <span class="badge badge-warn">[MISS]</span>
+          {% endif %}
+          <span>{{ key.replace('_', ' ')|title }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if comp.draft_reply %}
+      <div id="draft-reply-box" class="draft-box">{{ comp.draft_reply }}</div>
+      <div class="actions-row">
+        <button type="button" class="btn btn-sm" data-copy-target="draft-reply-box">Copy Draft Reply (DRY-RUN)</button>
+      </div>
+      {% endif %}
+      {% else %}
+      <p class="text-muted">No completeness checklist data available.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel" aria-labelledby="dup-heading">
+      <h2 id="dup-heading">Same-Repo Semantic Duplicates (&gt; 0.82 Cosine)</h2>
+      {% if pred.duplicates %}
+      <ul>
+        {% for d in pred.duplicates %}
+        <li>
+          <span class="badge badge-p2 mono">{{ (d.similarity * 100)|round(1) }}%</span>
+          <span class="mono">#{{ d.issue_number }}</span> — {{ d.title }}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-muted">No persisted same-repository issues exceeded 0.82 cosine similarity.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="panel" aria-labelledby="review-heading">
+      <h2 id="review-heading">Maintainer Review &amp; Override (Append-Only)</h2>
+      <form method="post" action="/ui/issues/{{ issue.id }}/feedback">
+        <div class="form-field">
+          <label for="fb-action">Review Action</label>
+          <select id="fb-action" name="action" required>
+            <option value="accept">Accept Recommendation</option>
+            <option value="override_class">Override Class</option>
+            <option value="override_priority">Override Priority</option>
+            <option value="override_both">Override Class &amp; Priority</option>
+            <option value="mark_security">Flag Private Security Advisory</option>
+          </select>
+        </div>
+        <div class="grid-2">
+          <div class="form-field">
+            <label for="fb-class">New Class (if overriding)</label>
+            <select id="fb-class" name="new_class">
+              <option value="">-- keep current --</option>
+              <option value="bug">bug</option>
+              <option value="feature">feature</option>
+              <option value="documentation">documentation</option>
+              <option value="question">question</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="fb-priority">New Priority (if overriding)</label>
+            <select id="fb-priority" name="new_priority">
+              <option value="">-- keep current --</option>
+              <option value="P0">P0 Critical</option>
+              <option value="P1">P1 High</option>
+              <option value="P2">P2 Normal</option>
+              <option value="P3">P3 Low</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="fb-note">Maintainer Rationale (PII-scrubbed before persistence)</label>
+          <textarea id="fb-note" name="reviewer_note" placeholder="Optional engineering justification..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Record Review Decision (DRY-RUN)</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

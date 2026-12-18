@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}GARVIS — Atelier Tactical Console{% endblock %}</title>
+  <link rel="stylesheet" href="/static/tokens.css">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/vendor/htmx.min.js" defer></script>
+  <script src="/static/shortcuts.js" defer></script>
+  <script src="/static/vendor/alpine-csp.min.js" defer></script>
+</head>
+<body x-data="garvisConsole">
+  <a class="skip-link" href="#main-content">Skip to main workspace</a>
+
+  <header class="console-header" role="banner">
+    <div class="brand-group">
+      <a class="sys-badge" href="/" aria-label="GARVIS Home">SYS//DN-03</a>
+      <span class="brand-title">GARVIS</span>
+      <span class="text-muted">Your Repository. Our Intelligence.</span>
+    </div>
+
+    <div class="telemetry-strip" aria-label="System telemetry">
+      <span class="pill pill-signal">MODE: DRY-RUN (SAFE)</span>
+      {% if telemetry.fallback_active %}
+      <span class="pill pill-hazard" role="alert">[!] FALLBACK: M1 TF-IDF ACTIVE</span>
+      {% else %}
+      <span class="pill pill-signal">ENGINE: {{ telemetry.engine_short }}</span>
+      {% endif %}
+      <span class="pill">P95: {{ telemetry.p95_label }}</span>
+      <span class="pill">ABSTAIN GATE: &gt;=90% PREC</span>
+    </div>
+
+    <div class="header-controls">
+      <button type="button" class="btn btn-sm" x-on:click="toggleShortcuts" x-bind:aria-pressed="shortcutsEnabled" x-text="keysLabel">KEYS: ON</button>
+      <button type="button" class="btn btn-sm" x-on:click="toggleTheme" x-text="themeLabel">THEME: DARK</button>
+      <button type="button" class="btn btn-sm" x-on:click="openHelp" aria-label="Open keyboard shortcut legend">?</button>
+    </div>
+  </header>
+
+  <div class="console-shell">
+    <nav class="command-rail" aria-label="Primary console sections">
+      <div class="rail-heading">Operations</div>
+      <a class="rail-link" href="/" {% if active_nav == 'queue' %}aria-current="page"{% endif %}>
+        <span class="rail-sec">SEC 01</span>
+        <span class="rail-label">The Queue</span>
+      </a>
+      <a class="rail-link" href="/import" {% if active_nav == 'import' %}aria-current="page"{% endif %}>
+        <span class="rail-sec">SEC 03</span>
+        <span class="rail-label">Ingest &amp; Sandbox</span>
+      </a>
+
+      <div class="rail-heading">Transparency</div>
+      <a class="rail-link" href="/eval" {% if active_nav == 'eval' %}aria-current="page"{% endif %}>
+        <span class="rail-sec">SEC 04</span>
+        <span class="rail-label">Evaluation Vault</span>
+      </a>
+      <a class="rail-link" href="/about" {% if active_nav == 'about' %}aria-current="page"{% endif %}>
+        <span class="rail-sec">SEC 05</span>
+        <span class="rail-label">Model Card &amp; Security</span>
+      </a>
+      <a class="rail-link" href="/api/docs" target="_blank" rel="noopener noreferrer">
+        <span class="rail-sec">OPENAPI</span>
+        <span class="rail-label">REST API Docs</span>
+      </a>
+
+      <div class="rail-footer">
+        <div>ZERO-LLM CPU ENGINE</div>
+        <div>ZERO PICKLE / C5 VERIFIED</div>
+        <div>WCAG 2.2 AA CONSOLE</div>
+      </div>
+    </nav>
+
+    <main id="main-content" class="workspace" tabindex="-1">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <div id="shortcut-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="shortcut-modal-title" x-bind:hidden="!helpOpen" hidden>
+    <div class="modal-card">
+      <h2 id="shortcut-modal-title">Keyboard Shortcuts (WCAG 2.1.4 Toggleable)</h2>
+      <p class="subtitle">Disable single-key shortcuts anytime via the <strong>KEYS: ON/OFF</strong> header button.</p>
+      <table class="tactical-table">
+        <caption>Triage queue keyboard controls</caption>
+        <thead>
+          <tr><th scope="col">Key</th><th scope="col">Action</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><kbd>j</kbd> / <kbd>k</kbd></td><td>Move focus down / up queue rows</td></tr>
+          <tr><td><kbd>Enter</kbd></td><td>Inspect focused issue detail</td></tr>
+          <tr><td><kbd>a</kbd></td><td>Accept focused issue triage recommendation</td></tr>
+          <tr><td><kbd>?</kbd></td><td>Toggle this shortcut legend</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Close shortcut legend</td></tr>
+        </tbody>
+      </table>
+      <div class="actions-row">
+        <button type="button" class="btn btn-primary" x-on:click="closeHelp" data-close-modal="true">Close</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

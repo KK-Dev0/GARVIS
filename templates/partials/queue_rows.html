@@ -1,0 +1,117 @@
+{% set queue_items = queue['items'] %}
+{% if queue_items %}
+<div class="table-wrap">
+  <table class="tactical-table responsive-cards">
+    <caption>Showing {{ queue_items|length }} of {{ queue.total }} triaged issues (ranked by Priority P0-&gt;P3, then Calibrated Confidence)</caption>
+    <thead>
+      <tr>
+        <th scope="col" aria-sort="ascending">Priority</th>
+        <th scope="col">Repository &amp; Issue</th>
+        <th scope="col">Classification</th>
+        <th scope="col">Confidence / Gate</th>
+        <th scope="col">Status</th>
+        <th scope="col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in queue_items %}
+      {% set pred = item.prediction %}
+      {% set pri = item.effective_priority or (pred.priority_level if pred else 'P2') %}
+      {% set cls = item.effective_class or (pred.primary_class if pred else 'bug') %}
+      <tr id="issue-row-{{ item.id }}" data-issue-row="{{ item.id }}">
+        <td data-label="Priority">
+          {% if pri == 'P0' %}
+            <span class="badge badge-p0">[!!] P0 CRIT</span>
+          {% elif pri == 'P1' %}
+            <span class="badge badge-p1">[!] P1 HIGH</span>
+          {% elif pri == 'P2' %}
+            <span class="badge badge-p2">[-] P2 NORM</span>
+          {% else %}
+            <span class="badge badge-p3">[v] P3 LOW</span>
+          {% endif %}
+          {% if item.security_advisory_flagged %}
+            <div class="text-muted"><span class="badge badge-sec">[SEC] ADVISORY</span></div>
+          {% endif %}
+        </td>
+
+        <td data-label="Issue">
+          <div class="mono text-muted">{{ item.repo_full_name }}{% if item.issue_number %}#{{ item.issue_number }}{% endif %}</div>
+          <a class="issue-link" href="/issues/{{ item.id }}">{{ item.title }}</a>
+          {% if item.keyword_stuffing_flagged or item.prompt_injection_flagged %}
+          <div class="actions-row">
+            {% if item.keyword_stuffing_flagged %}<span class="badge badge-warn">[!] STUFFING CAPPED</span>{% endif %}
+            {% if item.prompt_injection_flagged %}<span class="badge badge-sec">[!] INJECTION LOGGED</span>{% endif %}
+          </div>
+          {% endif %}
+        </td>
+
+        <td data-label="Class">
+          <span class="badge">{{ cls|upper }}</span>
+          {% if pred and pred.secondary_class %}
+          <span class="badge badge-p2">+{{ pred.secondary_class|upper }} {{ (pred.secondary_prob * 100)|round(0)|int }}%</span>
+          {% endif %}
+        </td>
+
+        <td data-label="Confidence">
+          {% if pred %}
+            <div class="mono">{{ (pred.calibrated_confidence * 100)|round(1) }}%</div>
+            {% if pred.abstained %}
+              <span class="badge badge-review">[?] REVIEW</span>
+            {% else %}
+              <span class="badge badge-ok">[OK] ACCEPTED GATE</span>
+            {% endif %}
+          {% else %}
+            <span class="text-muted">Unscored</span>
+          {% endif %}
+        </td>
+
+        <td data-label="Status">
+          {% if item.review_status == 'accepted' %}
+            <span class="badge badge-ok">[OK] ACCEPTED</span>
+          {% elif item.review_status == 'overridden' %}
+            <span class="badge badge-p2">[EDIT] OVERRIDDEN</span>
+          {% elif item.review_status == 'needs_human_review' %}
+            <span class="badge badge-review">[?] NEEDS REVIEW</span>
+          {% else %}
+            <span class="badge badge-p3">[..] PENDING</span>
+          {% endif %}
+        </td>
+
+        <td data-label="Actions">
+          <div class="actions-row">
+            <a class="btn btn-sm" href="/issues/{{ item.id }}">Inspect</a>
+            {% if item.review_status != 'accepted' %}
+            <button
+              type="button"
+              class="btn btn-sm btn-primary"
+              data-action-accept="true"
+              hx-post="/ui/actions/accept/{{ item.id }}"
+              hx-target="#queue-container"
+              hx-swap="innerHTML"
+              aria-label="Accept triage recommendation for issue {{ item.id }}"
+            >Accept</button>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state">
+  <h2>No Issues Match Current Queue Filter</h2>
+  <p class="subtitle">Load the bundled 20-issue offline demo dataset (zero network required) or ingest issues from a public repository.</p>
+  <div class="actions-row">
+    <button
+      type="button"
+      class="btn btn-primary"
+      hx-post="/ui/actions/load-demo"
+      hx-target="#queue-container"
+      hx-swap="innerHTML"
+      hx-indicator="#queue-loading"
+    >Load 20 Offline Demo Issues</button>
+    <a class="btn" href="/import">Open Ingest &amp; Sandbox</a>
+  </div>
+</div>
+{% endif %}

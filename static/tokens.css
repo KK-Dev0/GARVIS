@@ -1,0 +1,78 @@
+/* GARVIS — Atelier Tactical Console Design Tokens (Blueprint v4.0 §12.2) */
+
+:root {
+  /* Surfaces — Dark Tactical Console (Default) */
+  --bg-canvas:        #0A0D0B;
+  --bg-surface:       #111613;
+  --bg-surface-hover: #18201B;
+  --bg-inset:         #070908;
+
+  /* Borders & Hairlines */
+  --border-subtle:    rgba(163, 184, 171, 0.16);
+  --border-strong:    rgba(163, 184, 171, 0.30);
+  --border-accent:    rgba(52, 211, 153, 0.48);
+
+  /* Typography Ink (>15:1 primary, >=6.5:1 secondary on #111613) */
+  --text-primary:     #F2F5F3;
+  --text-secondary:   #B0BDB5;
+  --text-muted:       #8A9990;
+
+  /* Semantic Signals (Always Paired with Icons & Text, >=4.5:1 Contrast) */
+  --accent-signal:    #34D399;
+  --accent-signal-bg: rgba(52, 211, 153, 0.14);
+  --p0-hazard:        #FCA5A5;
+  --p0-hazard-border: #F87171;
+  --p0-hazard-bg:     rgba(248, 113, 113, 0.16);
+  --p1-amber:         #FCD34D;
+  --p1-amber-border:  #FBBF24;
+  --p1-amber-bg:      rgba(251, 191, 36, 0.14);
+  --p2-neutral:       #93C5FD;
+  --p2-neutral-bg:    rgba(147, 197, 253, 0.12);
+  --p3-slate:         #B0BDB5;
+  --p3-slate-bg:      rgba(176, 189, 181, 0.10);
+
+  /* Typography & Geometry */
+  --font-display:     "Space Grotesk", "Inter", system-ui, -apple-system, sans-serif;
+  --font-sans:        "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono:        "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --radius-sm:        4px;
+  --radius-md:        6px;
+  --focus-ring:       0 0 0 2px #0A0D0B, 0 0 0 4px #34D399;
+  --transition-fast:  140ms cubic-bezier(0.2, 0, 0, 1);
+  --rail-width:       228px;
+}
+
+[data-theme="light"] {
+  --bg-canvas:        #F6F8F7;
+  --bg-surface:       #FFFFFF;
+  --bg-surface-hover: #EDF2EF;
+  --bg-inset:         #E6ECE8;
+  --border-subtle:    rgba(17, 24, 20, 0.14);
+  --border-strong:    rgba(17, 24, 20, 0.28);
+  --border-accent:    rgba(5, 150, 105, 0.45);
+  --text-primary:     #111814;
+  --text-secondary:   #37473F;
+  --text-muted:       #4F6157;
+  --accent-signal:    #047857;
+  --accent-signal-bg: rgba(4, 120, 87, 0.10);
+  --p0-hazard:        #B91C1C;
+  --p0-hazard-border: #DC2626;
+  --p0-hazard-bg:     rgba(220, 38, 38, 0.10);
+  --p1-amber:         #92400E;
+  --p1-amber-border:  #D97706;
+  --p1-amber-bg:      rgba(217, 119, 6, 0.12);
+  --p2-neutral:       #1D4ED8;
+  --p2-neutral-bg:    rgba(29, 78, 216, 0.10);
+  --p3-slate:         #37473F;
+  --p3-slate-bg:      rgba(55, 71, 63, 0.08);
+  --focus-ring:       0 0 0 2px #FFFFFF, 0 0 0 4px #047857;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

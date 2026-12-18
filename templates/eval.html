@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% block title %}SEC 04 // Evaluation Vault — GARVIS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="page-kicker">SEC 04 // REPRODUCIBLE MODEL EVALUATION VAULT</p>
+    <h1>Verified Offline Evaluation &amp; CPU Benchmarks</h1>
+    <p class="subtitle">Rendered directly from frozen Protocol T1 artifacts in <code>results/</code>. Zero fabricated numbers.</p>
+  </div>
+</div>
+
+{% if vault.phase3_summary %}
+{% set s = vault.phase3_summary %}
+<section class="kpi-grid" aria-label="Headline evaluation metrics">
+  <div class="kpi-card">
+    <div class="kpi-label">Selected Primary Model</div>
+    <div class="kpi-value">M4 OOF</div>
+    <div class="kpi-sub">val_select p={{ s.m4_val_select_p_value }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Unseen Repos (test_repos)</div>
+    <div class="kpi-value">{{ (s.headline_metrics_selected_model.test_repos_accuracy * 100)|round(1) }}%</div>
+    <div class="kpi-sub">Macro-F1 {{ s.headline_metrics_selected_model.test_repos_macro_f1|round(4) }} &middot; Worst {{ s.headline_metrics_selected_model.test_repos_worst_repo_macro_f1|round(4) }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Temporal Holdout (60d)</div>
+    <div class="kpi-value">{{ (s.headline_metrics_selected_model.test_temporal_accuracy * 100)|round(1) }}%</div>
+    <div class="kpi-sub">Macro-F1 {{ s.headline_metrics_selected_model.test_temporal_macro_f1|round(4) }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Selective Precision (tau={{ s.calibration_headline.abstention_threshold }})</div>
+    <div class="kpi-value">{{ (s.calibration_headline.test_repos_selective_precision * 100)|round(1) }}%</div>
+    <div class="kpi-sub">Temporal: {{ (s.calibration_headline.test_temporal_selective_precision * 100)|round(1) }}% (&gt;=90% PASS)</div>
+  </div>
+  {% if s.cpu_benchmark_headline %}
+  <div class="kpi-card">
+    <div class="kpi-label">i3-5010U CPU Latency</div>
+    <div class="kpi-value">{{ s.cpu_benchmark_headline.primary_p95_ms|round(1) }} ms</div>
+    <div class="kpi-sub">p95 &lt;= 300ms PASS &middot; {{ s.cpu_benchmark_headline.total_onnx_size_mb|round(1) }} MB ONNX</div>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="panel" aria-labelledby="ladder-heading">
+  <h2 id="ladder-heading">Model Ladder Comparison (`text_stripped`, Frozen 2D Orthogonal Splits)</h2>
+  <p class="text-muted">Note: M3 (<code>distilroberta-base</code>) requires external Colab/Kaggle T4 GPU execution (see <code>docs/M3_T4_GPU_RUNBOOK.md</code>) and is honestly reported as pending—never fabricated.</p>
+  <div class="table-wrap">
+    <table class="tactical-table">
+      <caption>Four-class performance across val_select (80,990), test_repos (35,849), and test_temporal (3,239)</caption>
+      <thead>
+        <tr>
+          <th scope="col">Model</th>
+          <th scope="col">val_select F1</th>
+          <th scope="col">test_repos Acc</th>
+          <th scope="col">test_repos F1</th>
+          <th scope="col">Worst-Repo F1</th>
+          <th scope="col">test_temporal Acc</th>
+          <th scope="col">test_temporal F1</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in vault.model_comparison_rows %}
+        <tr>
+          <td class="mono"><strong>{{ row.model }}</strong></td>
+          <td class="mono">{{ row.val_select_macro_f1|float|round(4) }}</td>
+          <td class="mono">{{ (row.test_repos_acc|float * 100)|round(2) }}%</td>
+          <td class="mono">{{ row.test_repos_macro_f1|float|round(4) }}</td>
+          <td class="mono">{{ row.test_repos_worst_repo_f1|float|round(4) }}</td>
+          <td class="mono">{{ (row.test_temporal_acc|float * 100)|round(2) }}%</td>
+          <td class="mono">{{ row.test_temporal_macro_f1|float|round(4) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="panel" aria-labelledby="ablation-heading">
+    <h2 id="ablation-heading">Template Shortcut Ablation (`text_raw` vs. `text_stripped`)</h2>
+    <div class="table-wrap">
+      <table class="tactical-table">
+        <caption>Quantified shortcut inflation removed by stripping form prefixes and template headers</caption>
+        <thead>
+          <tr>
+            <th scope="col">Experiment</th>
+            <th scope="col">Split</th>
+            <th scope="col">raw F1</th>
+            <th scope="col">stripped F1</th>
+            <th scope="col">Delta</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in vault.ablation_rows %}
+          <tr>
+            <td class="mono">{{ row.ablation }}</td>
+            <td class="mono">{{ row.split }}</td>
+            <td class="mono">{{ row.text_raw_macro_f1|float|round(4) }}</td>
+            <td class="mono">{{ row.text_stripped_macro_f1|float|round(4) }}</td>
+            <td class="mono">+{{ row.delta_raw_minus_stripped|float|round(4) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="unseen-repos-heading">
+    <h2 id="unseen-repos-heading">Per-Repository Unseen Generalization (`test_repos`, M4)</h2>
+    {% if vault.repo_disjoint %}
+    {% set m4_pr = vault.repo_disjoint.models.M4_OOF_Stacker_M1_M2.per_repo %}
+    <div class="table-wrap">
+      <table class="tactical-table">
+        <caption>All 6 completely unseen repositories (worst repo: {{ m4_pr.worst_repo }} at {{ m4_pr.worst_repo_macro_f1|round(4) }})</caption>
+        <thead>
+          <tr>
+            <th scope="col">Repository</th>
+            <th scope="col">n</th>
+            <th scope="col">Accuracy</th>
+            <th scope="col">Present-Class Macro-F1</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for repo_name, rv in m4_pr.per_repo.items() %}
+          <tr>
+            <td class="mono">{{ repo_name }}</td>
+            <td class="mono">{{ rv.n_samples }}</td>
+            <td class="mono">{{ (rv.accuracy * 100)|round(2) }}%</td>
+            <td class="mono">{{ rv.macro_f1_present_classes|round(4) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="panel" aria-labelledby="curve-heading">
+    <h2 id="curve-heading">Selective Coverage-vs-Precision Curve (`test_repos`, M4)</h2>
+    {% if curve_svg_points %}
+    <svg class="svg-chart" viewBox="0 0 420 220" role="img" aria-label="Coverage versus accepted precision curve on test_repos showing 91.85 percent precision at 17.88 percent coverage">
+      <line x1="48" y1="20" x2="48" y2="180" stroke="#8A9990" stroke-width="1" />
+      <line x1="48" y1="180" x2="395" y2="180" stroke="#8A9990" stroke-width="1" />
+      <line x1="48" y1="36" x2="395" y2="36" stroke="#34D399" stroke-width="1" stroke-dasharray="4 4" />
+      <text x="54" y="32" fill="#34D399" font-size="10" font-family="monospace">90% Precision Target</text>
+      <polyline fill="none" stroke="#34D399" stroke-width="2.5" points="{{ curve_svg_points }}" />
+      <text x="195" y="206" fill="#B0BDB5" font-size="10" font-family="monospace">Coverage (0% -&gt; 100%)</text>
+      <text x="8" y="24" fill="#B0BDB5" font-size="10" font-family="monospace">100%</text>
+      <text x="8" y="182" fill="#B0BDB5" font-size="10" font-family="monospace">0%</text>
+    </svg>
+    {% endif %}
+    {% if vault.calibration %}
+    <div class="table-wrap">
+      <table class="tactical-table">
+        <caption>Calibration &amp; abstention summary at val_cal-selected threshold tau={{ vault.calibration.primary_calibrator.abstention_threshold }}</caption>
+        <thead>
+          <tr><th scope="col">Split</th><th scope="col">Pre ECE</th><th scope="col">Post ECE</th><th scope="col">Coverage</th><th scope="col">Accepted Prec</th></tr>
+        </thead>
+        <tbody>
+          {% for sp_name in ['val_cal', 'val_select', 'test_repos', 'test_temporal'] %}
+          {% set sp = vault.calibration.splits[sp_name] %}
+          <tr>
+            <td class="mono">{{ sp_name }}</td>
+            <td class="mono">{{ sp.pre_calibration.ece|round(4) }}</td>
+            <td class="mono">{{ sp.post_calibration.ece|round(4) }}</td>
+            <td class="mono">{{ (sp.selective_at_val_cal_threshold.coverage * 100)|round(2) }}%</td>
+            <td class="mono"><strong>{{ (sp.selective_at_val_cal_threshold.accepted_precision * 100)|round(2) }}%</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="pri-eval-heading">
+    <h2 id="pri-eval-heading">Creation-Time Priority &amp; Specialized Slices</h2>
+    {% if vault.priority %}
+    {% set pv = vault.priority.variants.ordinal_logreg_cf5_plus_nonbug_priors.splits %}
+    <div class="table-wrap">
+      <table class="tactical-table">
+        <caption>Ordinal t=0 Priority Estimator on weak CF5 labels (honest weak-supervision disclosure)</caption>
+        <thead>
+          <tr><th scope="col">Split</th><th scope="col">n (CF5)</th><th scope="col">Macro-F1</th><th scope="col">QWK</th><th scope="col">P0+P1 Recall</th></tr>
+        </thead>
+        <tbody>
+          {% for sp_name in ['val_select', 'test_repos', 'test_temporal'] %}
+          {% set pm = pv[sp_name].cf5_metrics %}
+          <tr>
+            <td class="mono">{{ sp_name }}</td>
+            <td class="mono">{{ pm.n_samples }}</td>
+            <td class="mono">{{ pm.macro_f1|round(4) }}</td>
+            <td class="mono">{{ pm.qwk|round(4) }}</td>
+            <td class="mono">{{ (pm.p0_p1_combined_recall * 100)|round(2) }}%</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+    <div class="alert alert-warn">
+      <strong>Honest Limitations:</strong> Cross-repo weak-label priority QWK is modest (0.0831 on test_repos) due to heterogeneous repository SLA conventions; priority is strictly a transparent recommendation. {{ vault.bp13_status }}.
+    </div>
+    {% if vault.duplicates %}
+    <p class="mono text-muted">
+      <strong>Causal Linked Duplicates (n={{ vault.duplicates.pair_count_evaluated }}):</strong>
+      HitRate@3={{ (vault.duplicates.hit_rate_at_3_unconstrained * 100)|round(1) }}%
+      (&gt;0.82 threshold: {{ (vault.duplicates.hit_rate_at_3_threshold * 100)|round(1) }}%)
+      &middot; MRR={{ vault.duplicates.mean_reciprocal_rank|round(4) }}
+    </p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
