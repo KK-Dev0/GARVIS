@@ -99,6 +99,33 @@ def _cmd_unimplemented(command_name: str, target_phase: str) -> int:
     return 2
 
 
+def _cmd_reproduce() -> int:
+    from triage.eval.phase3_pipeline import reproduce_frozen_evaluation
+
+    summary = reproduce_frozen_evaluation()
+    print(json.dumps(summary, indent=2))
+    return 0
+
+
+def _cmd_train_phase3(*, skip_benchmark: bool = False) -> int:
+    from triage.eval.phase3_pipeline import train_and_evaluate_phase3
+
+    summary = train_and_evaluate_phase3(run_cpu_benchmark=not skip_benchmark)
+    print(json.dumps(summary, indent=2))
+    return 0
+
+
+def _cmd_benchmark_cpu(sample_count: int = 40) -> int:
+    from triage.eval.benchmark_cpu import run_cpu_latency_benchmark
+
+    report = run_cpu_latency_benchmark(
+        sample_count=sample_count,
+        output_path=PROJECT_ROOT / "results" / "cpu_latency_benchmark.json",
+    )
+    print(json.dumps(report, indent=2))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="triage",
@@ -107,7 +134,18 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("check-env", help="Verify Python 3.12 runtime, paths, caches, and disk space.")
     sub.add_parser("validate-configs", help="Validate all blueprint YAML configuration schemas.")
-    sub.add_parser("reproduce", help="Reproduce frozen evaluation metrics on CPU (Phase 3+).")
+    sub.add_parser("reproduce", help="Verify manifest and reproduce frozen CPU evaluation metrics.")
+    train_p = sub.add_parser(
+        "train-phase3",
+        help="Train M0-M2/M4, calibrate on val_cal, train t=0 priority, evaluate & benchmark CPU.",
+    )
+    train_p.add_argument(
+        "--skip-benchmark",
+        action="store_true",
+        help="Skip single-issue CPU latency benchmark.",
+    )
+    bench_p = sub.add_parser("benchmark-cpu", help="Run local CPU latency & memory benchmark.")
+    bench_p.add_argument("--samples", type=int, default=40, help="Number of issues to benchmark.")
     sub.add_parser("serve", help="Start FastAPI server (Phase 4+).")
     sub.add_parser("purge-data", help="Purge local SQLite runtime database and WAL/SHM files.")
     return parser
@@ -122,7 +160,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "validate-configs":
         return _cmd_validate_configs()
     if args.command == "reproduce":
-        return _cmd_unimplemented("reproduce", "Phase 3 (ML Pipeline & Evaluation Harness)")
+        return _cmd_reproduce()
+    if args.command == "train-phase3":
+        return _cmd_train_phase3(skip_benchmark=bool(args.skip_benchmark))
+    if args.command == "benchmark-cpu":
+        return _cmd_benchmark_cpu(sample_count=int(args.samples))
     if args.command == "serve":
         return _cmd_unimplemented("serve", "Phase 4 (FastAPI Backend)")
     if args.command == "purge-data":
