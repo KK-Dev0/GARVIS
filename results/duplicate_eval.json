@@ -1,0 +1,352 @@
+{
+  "pair_count_total": 33,
+  "pair_count_evaluated": 33,
+  "cosine_threshold": 0.82,
+  "top_k": 3,
+  "hit_rate_at_1_unconstrained": 0.424242,
+  "hit_rate_at_3_unconstrained": 0.69697,
+  "hit_rate_at_1_threshold": 0.424242,
+  "hit_rate_at_3_threshold": 0.636364,
+  "precision_at_returned_threshold": 0.318182,
+  "mean_reciprocal_rank": 0.552003,
+  "returned_candidates_total_above_threshold": 66,
+  "true_pair_cosine_mean": 0.840066,
+  "true_pair_cosine_median": 0.850498,
+  "true_pair_cosine_min": 0.653996,
+  "true_pair_cosine_max": 0.988738,
+  "pairs_above_082_count": 23,
+  "note": "Small held-out sample (n=33 causal linked pairs); interpret with wide binomial confidence intervals per DATASHEET.md.",
+  "pair_details": [
+    {
+      "repo_full_name": "microsoft/TypeScript",
+      "source_record_uid": "microsoft/TypeScript#475:MDU6SXNzdWU0MDUzMjQ5Ng==",
+      "target_record_uid": "microsoft/TypeScript#463:MDU6SXNzdWU0MDM4NTI5Nw==",
+      "causal_pool_size": 176,
+      "true_pair_cosine": 0.850498,
+      "rank": 1,
+      "returned_above_threshold": 1,
+      "hit_at_3_threshold": true
+    },
+    {
+      "repo_full_name": "kubernetes/kubernetes",
+      "source_record_uid": "kubernetes/kubernetes#5373:MDU6SXNzdWU2MDgzNzE5OA==",
+      "target_record_uid": "kubernetes/kubernetes#5372:MDU6SXNzdWU2MDgzNjYyMw==",
+      "causal_pool_size": 427,
+      "true_pair_cosine": 0.713168,
+      "rank": 47,
+      "returned_above_threshold": 0,
+      "hit_at_3_threshold": false
+    },
+    {
+      "repo_full_name": "microsoft/TypeScript",
+      "source_record_uid": "microsoft/TypeScript#5080:MDU6SXNzdWUxMDk1MjMyMTA=",
+      "target_record_uid": "microsoft/TypeScript#4443:MDU6SXNzdWUxMDMwNzMxMjc=",
+      "causal_pool_size": 1738,
+      "true_pair_cosine": 0.804429,
+      "rank": 11,
+      "returned_above_threshold": 2,
+      "hit_at_3_threshold": false
+    },
+    {
+      "repo_full_name": "microsoft/TypeScript",
+      "source_record_uid": "microsoft/TypeScript#6242:MDU6SXNzdWUxMjM4MjM5OTk=",
+      "target_record_uid": "microsoft/TypeScript#4135:MDU6SXNzdWU5ODg2MTMzMg==",
+      "causal_pool_size": 2111,
+      "true_pair_cosine": 0.897282,
+      "rank": 1,
+      "returned_above_threshold": 3,
+      "hit_at_3_threshold": true
+    },
+    {
+      "repo_full_name": "kubernetes/kubernetes",
+      "source_record_uid": "kubernetes/kubernetes#51185:MDU6SXNzdWUyNTIyMjI5MzE=",
+      "target_record_uid": "kubernetes/kubernetes#49035:MDU6SXNzdWUyNDM0NzA2NjA=",
+      "causal_pool_size": 3236,
+      "true_pair_cosine": 0.889721,
+      "rank": 1,
+      "returned_above_threshold": 3,
+      "hit_at_3_threshold": true
+    },
+    {
+      "repo_full_name": "microsoft/TypeScript",
+      "source_record_uid": "microsoft/TypeScript#19235:MDU6SXNzdWUyNjU5Mzk3NDg=",
+      "target_record_uid": "microsoft/TypeScript#17099:MDU6SXNzdWUyNDIxNDE2OTE=",
+      "causal_pool_size": 5891,
+      "true_pair_cosine": 0.87868,
+      "rank": 1,
+      "returned_above_threshold": 1,
+      "hit_at_3_threshold": true
+    },
+    {
+      "repo_full_name": "kubernetes/kubernetes",
+      "source_record_uid": "kubernetes/kubernetes#70020:MDU6SXNzdWUzNzE5NDQ1NDU=",
+      "target_record_uid": "kubernetes/kubernetes#19029:MDU6SXNzdWUxMjM1NTk4MTE=",
+      "causal_pool_size": 7837,
+      "true_pair_cosine": 0.692469,
+      "rank": 393,
+      "returned_above_threshold": 1,
+      "hit_at_3_threshold": false
+    },
+    {
+      "repo_full_name": "microsoft/TypeScript",
+      "source_record_uid": "microsoft/TypeScript#29097:MDU6SXNzdWUzOTI2Mjc0OTE=",
+      "target_record_uid": "microsoft/TypeScript#21922:MDU6SXNzdWUyOTY5MTUyMTk=",
+      "causal_pool_size": 8556,
+      "true_pair_cosine": 0.947055,
+      "rank": 1,
+      "returned_above_threshold": 3,
+      "hit_at_3_threshold": true
+    },
+    {
+      "repo_full_name": "kubernetes/kubernetes",
+      "source_record_uid": "kubernetes/kubernetes#72220:MDU6SXNzdWUzOTI4MjAxNDM=",
+      "target_record_uid": "kubernetes/kubernetes#61406:MDU6SXNzdWUzMDY4NDk0MDU=",
+      "causal_pool_size": 8358,
+      "true_pair_cosine": 0.988738,
+      "rank": 1,
+      "returned_above_threshold": 3,
+      "hit_at_3_threshold": true
+    },
+    {
+      "repo_full_name": "microsoft/TypeScript",
+      "source_record_uid": "microsoft/TypeScript#29330:MDU6SXNzdWUzOTc0OTIwOTU=",
+      "target_record_uid": "microsoft/TypeScript#23942:MDU6SXNzdWUzMjA5NTk0MjI=",
+      "causal_pool_size": 8641,
+      "true_pair_cosine": 0.873229,
+      "rank": 1,
+      "returned_above_threshold": 1,
+      "hit_at_3_threshold": true
+    },
+    {
+      "repo_full_name": "kubernetes/kubernetes",
+      "source_record_uid": "kubernetes/kubernetes#73658:MDU6SXNzdWU0MDU5Njc2MjA=",
+      "target_record_uid": "kubernetes/kubernetes#67398:MDU6SXNzdWUzNTA1NDYxNzQ=",
+      "causal_pool_size": 8745,
+      "true_pair_cosine": 0.839921,
+      "rank": 12,
+      "returned_above_threshold": 3,
+      "hit_at_3_threshold": false
+    },
+    {
+      "repo_full_name": "kubernetes/kubernetes",
+      "source_record_uid": "kubernetes/kubernetes#75927:MDU6SXNzdWU0Mjc0MzQ1MTk=",
+      "target_record_uid": "kubernetes/kubernetes#58908:MDU6SXNzdWUyOTIwODYyNzc=",
+      "causal_pool_size": 9300,
+      "true_pair_cosine": 0.756583,
+      "rank": 409,
+      "returned_above_threshold": 3,
+      "hit_at_3_threshold": false
+    },
+    {
+      "repo_full_name": "kubernetes/kubernetes",
+      "source_record_uid": "kubernetes/kubernetes#81146:MDU6SXNzdWU0NzgyMTUwNTM=",
+      "target_record_uid": "kubernetes/kubernetes#18982:MDU6SXNzdWUxMjMzNDQ0NzE=",
+      "causal_pool_size": 10597,
+      "true_pair_cosine": 0.699045,
+      "rank": 597,
+      "returned_above_threshold": 0,
+      "hit_at_3_threshold": false
+    },
+    {
+      "repo_full_name": "kubernetes/kubernetes",
+      "source_record_uid": "kubernetes/kubernetes#81146:MDU6SXNzdWU0NzgyMTUwNTM=",
+      "target_record_uid": "kubernetes/kubernetes#70679:MDU6SXNzdWUzNzc2NzA0MTU=",
+      "causal_pool_size": 10597,
+      "true_pair_cosine": 0.653996,
+      "rank": 3445,
+      "returned_above_threshold": 0,
+      "hit_at_3_threshold": false
+    },
+    {
+      "repo_full_name": "microsoft/TypeScript",
+      "source_record_uid": "microsoft/TypeScript#38558:MDU6SXNzdWU2MTc3ODk3ODA=",
+      "target_record_uid": "microsoft/TypeScript#38383:MDU6SXNzdWU2MTM3NDUyNzQ=",
+      "causal_pool_size": 10677,
+      "true_pair_cosine": 0.900411,
+      "rank": 7,
+      "returned_above_threshold": 3,
+      "hit_at_3_threshold": false
+    },
+    {
+      "repo_full_name": "facebook/react",
+      "source_record_uid": "facebook/react#22293:MDU6SXNzdWU5OTM2MDIyNjU=",
+      "target_record_uid": "facebook/react#20640:MDU6SXNzdWU3OTE1MzQ2OTI=",
+      "causal_pool_size": 1389,
+      "true_pair_cosine": 0.875821,
+      "rank": 2,
+      "returned_above_threshold": 3,
+      "hit_at_3_threshold": true
+    },
+    {
+      "repo_full_name": "microsoft/TypeScript",
+      "source_record_uid": "microsoft/TypeScript#47614:I_kwDOAT9aAc5CdtWN",
+      "target_record_uid": "microsoft/TypeScript#41672:MDU6SXNzdWU3NDk4ODI0MTA=",
+      "causal_pool_size": 12395,
+      "true_pair_cosine": 0.868897,
+      "rank": 3,
+      "returned_above_threshold": 3,
+      "hit_at_3_threshold": true
+    },
+    {
+      "repo_full_name": "microsoft/TypeScript",
+      "source_record_uid": "microsoft/TypeScript#52440:I_kwDOAT9aAc5c6YX9",
+      "target_record_uid": "microsoft/TypeScript#51700:I_kwDOAT9aAc5XoHJa",
+      "causal_pool_size": 13253,
+      "true_pair_cosine": 0.807923,
+      "rank": 38,
+      "returned_above_threshold": 3,
+      "hit_at_3_threshold": false
+    },
+    {
+      "repo_full_name": "kubernetes/kubernetes",
+      "source_record_uid": "kubernetes/kubernetes#116387:I_kwDOAToIks5gTAx9",
+      "target_record_uid": "kubernetes/kubernetes#79773:MDU6SXNzdWU0NjQxMDQzNzI=",
+      "causal_pool_size": 18383,
+      "true_pair_cosine": 0.916031,
+      "rank": 2,
+      "returned_above_threshold": 3,
+      "hit_at_3_threshold": true
+    },
+    {
+      "repo_full_name": "microsoft/TypeScript",
+      "source_record_uid": "microsoft/TypeScript#54309:I_kwDOAT9aAc5mSOQJ",
+      "target_record_uid": "microsoft/TypeScript#54307:I_kwDOAT9aAc5mSI2a",
+      "causal_pool_size": 13563,
+      "true_pair_cosine": 0.888445,
+      "rank": 2,
+      "returned_above_threshold": 3,
+      "hit_at_3_threshold": true
+    },
+    {
+      "repo_full_name": "kubernetes/kubernetes",
+      "source_record_uid": "kubernetes/kubernetes#120157:I_kwDOAToIks5vLfGR",
+      "target_record_uid": "kubernetes/kubernetes#105395:I_kwDOAToIks48Y9X-",
+      "causal_pool_size": 19083,
+      "true_pair_cosine": 0.821975,
+      "rank": 3,
+      "returned_above_threshold": 3,
+      "hit_at_3_threshold": true
+    },
+    {
+      "repo_full_name": "ray-project/ray",
+      "source_record_uid": "ray-project/ray#39642:I_kwDOBEmZvc5w9qMv",
+      "target_record_uid": "ray-project/ray#38777:I_kwDOBEmZvc5vCv3G",
+      "causal_pool_size": 2063,
+      "true_pair_cosine": 0.856791,
+      "rank": 1,
+      "returned_above_threshold": 1,
+      "hit_at_3_threshold": true
+    },
+    {
+      "repo_full_name": "microsoft/TypeScript",
+      "source_record_uid": "microsoft/TypeScript#57435:I_kwDOAT9aAc5_oKif",
+      "target_record_uid": "microsoft/TypeScript#50773:I_kwDOAT9aAc5R1zaG",
+      "causal_pool_size": 14035,
+      "true_pair_cosine": 0.921935,
+      "rank": 2,
+      "returned_above_threshold": 3,
+      "hit_at_3_threshold": true
+    },
+    {
+      "repo_full_name": "python/cpython",
+      "source_record_uid": "python/cpython#124294:I_kwDOBN0Z8c6XXZfp",
+      "target_record_uid": "python/cpython#95846:I_kwDOBN0Z8c5PgqTZ",
+      "causal_pool_size": 44397,
+      "true_pair_cosine": 0.921236,
+      "rank": 1,
+      "returned_above_threshold": 2,
+      "hit_at_3_threshold": true
+    },
+    {
+      "repo_full_name": "python/cpython",
+      "source_record_uid": "python/cpython#124656:I_kwDOBN0Z8c6YIKvC",
+      "target_record_uid": "python/cpython#110770:I_kwDOBN0Z8c5zpIQG",
+      "causal_pool_size": 44470,
+      "true_pair_cosine": 0.8175,
+      "rank": 2,
+      "returned_above_threshold": 1,
+      "hit_at_3_threshold": false
+    },
+    {
+      "repo_full_name": "python/cpython",
+      "source_record_uid": "python/cpython#126225:I_kwDOBN0Z8c6chKzz",
+      "target_record_uid": "python/cpython#126180:I_kwDOBN0Z8c6cZW9r",
+      "causal_pool_size": 44922,
+      "true_pair_cosine": 0.802904,
+      "rank": 3,
+      "returned_above_threshold": 1,
+      "hit_at_3_threshold": false
+    },
+    {
+      "repo_full_name": "ClickHouse/ClickHouse",
+      "source_record_uid": "ClickHouse/ClickHouse#75023:I_kwDOA5dJV86nhreX",
+      "target_record_uid": "ClickHouse/ClickHouse#21096:MDU6SXNzdWU4MTQxNzExMjE=",
+      "causal_pool_size": 11975,
+      "true_pair_cosine": 0.829839,
+      "rank": 1,
+      "returned_above_threshold": 1,
+      "hit_at_3_threshold": true
+    },
+    {
+      "repo_full_name": "typst/typst",
+      "source_record_uid": "typst/typst#6513:I_kwDODI8QW869n3PW",
+      "target_record_uid": "typst/typst#633:I_kwDODI8QW85izWm5",
+      "causal_pool_size": 2737,
+      "true_pair_cosine": 0.737946,
+      "rank": 90,
+      "returned_above_threshold": 0,
+      "hit_at_3_threshold": false
+    },
+    {
+      "repo_full_name": "python/cpython",
+      "source_record_uid": "python/cpython#141967:I_kwDOBN0Z8c7agyZV",
+      "target_record_uid": "python/cpython#141937:I_kwDOBN0Z8c7aPh6j",
+      "causal_pool_size": 48927,
+      "true_pair_cosine": 0.821485,
+      "rank": 3,
+      "returned_above_threshold": 3,
+      "hit_at_3_threshold": true
+    },
+    {
+      "repo_full_name": "rust-lang/rust",
+      "source_record_uid": "rust-lang/rust#155423:I_kwDOAAsO6M7_MNHX",
+      "target_record_uid": "rust-lang/rust#149898:I_kwDOAAsO6M7d1o08",
+      "causal_pool_size": 20160,
+      "true_pair_cosine": 0.884084,
+      "rank": 1,
+      "returned_above_threshold": 3,
+      "hit_at_3_threshold": true
+    },
+    {
+      "repo_full_name": "rust-lang/rust",
+      "source_record_uid": "rust-lang/rust#156420:I_kwDOAAsO6M8AAAABB0dOpw",
+      "target_record_uid": "rust-lang/rust#114137:I_kwDOAAsO6M5sw_7i",
+      "causal_pool_size": 20292,
+      "true_pair_cosine": 0.871616,
+      "rank": 1,
+      "returned_above_threshold": 3,
+      "hit_at_3_threshold": true
+    },
+    {
+      "repo_full_name": "ClickHouse/ClickHouse",
+      "source_record_uid": "ClickHouse/ClickHouse#104660:I_kwDOA5dJV88AAAABB9SN5g",
+      "target_record_uid": "ClickHouse/ClickHouse#104624:I_kwDOA5dJV88AAAABB6Kyfg",
+      "causal_pool_size": 14078,
+      "true_pair_cosine": 0.843576,
+      "rank": 1,
+      "returned_above_threshold": 2,
+      "hit_at_3_threshold": true
+    },
+    {
+      "repo_full_name": "ClickHouse/ClickHouse",
+      "source_record_uid": "ClickHouse/ClickHouse#104665:I_kwDOA5dJV88AAAABB92Oyw",
+      "target_record_uid": "ClickHouse/ClickHouse#104624:I_kwDOA5dJV88AAAABB6Kyfg",
+      "causal_pool_size": 14080,
+      "true_pair_cosine": 0.848961,
+      "rank": 1,
+      "returned_above_threshold": 1,
+      "hit_at_3_threshold": true
+    }
+  ],
+  "slice_sha256": "b77df700f8d5585918501813a6639774bb0d043a9c13451317da1af3a54447c0"
+}

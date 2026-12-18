@@ -1,0 +1,110 @@
+{
+  "generated_at_utc": "2026-12-18T12:45:37.346294+00:00",
+  "hardware": {
+    "platform": "Windows-11-10.0.22621-SP0",
+    "processor": "Intel64 Family 6 Model 61 Stepping 4, GenuineIntel",
+    "cpu_count_logical": 4,
+    "python_version": "3.12.16",
+    "onnx_threads": 2
+  },
+  "benchmark_config": {
+    "sample_count": 40,
+    "warmup_runs": 5,
+    "batch_size": 1
+  },
+  "artifact_footprint": {
+    "per_artifact_mb": {
+      "bge_small_int8_onnx": 32.2413,
+      "bge_small_tokenizer": 0.6784,
+      "m0_keyword_baseline": 0.0003,
+      "m1_calibrator": 0.0005,
+      "m1_tfidf_meta": 1.0656,
+      "m1_tfidf_weights": 0.954,
+      "m2_bge_logreg_meta": 0.0003,
+      "m2_bge_logreg_weights": 0.006,
+      "m4_stacker_meta": 0.0004,
+      "m4_stacker_weights": 0.0005,
+      "primary_calibrator": 0.0005,
+      "priority_ordinal_meta": 0.0005,
+      "priority_ordinal_weights": 0.0005
+    },
+    "total_onnx_size_mb": 32.2413,
+    "total_all_manifest_artifacts_mb": 34.9487,
+    "budget_max_onnx_size_mb": 150.0,
+    "meets_onnx_size_budget": true
+  },
+  "memory_rss_mb": {
+    "before_engine_load_mb": 831.07,
+    "after_primary_engine_mb": 1001.69,
+    "after_fallback_engine_mb": 1006.57,
+    "budget_max_ram_gb": 1.1,
+    "meets_ram_budget": true
+  },
+  "primary_engine": {
+    "active_model": "M4_OOF_Stacker_M1_M2_Struct",
+    "fallback_active": false,
+    "cold_load_ms": 903.97,
+    "end_to_end": {
+      "n": 40,
+      "mean_ms": 129.074,
+      "p50_ms": 116.983,
+      "p95_ms": 225.183,
+      "max_ms": 239.261,
+      "min_ms": 55.458
+    },
+    "stage_breakdown": {
+      "clean_and_sanitize": {
+        "n": 40,
+        "mean_ms": 42.798,
+        "p50_ms": 41.6,
+        "p95_ms": 57.488,
+        "max_ms": 61.704,
+        "min_ms": 33.022
+      },
+      "embed_and_classify": {
+        "n": 40,
+        "mean_ms": 85.472,
+        "p50_ms": 73.892,
+        "p95_ms": 190.669,
+        "max_ms": 195.921,
+        "min_ms": 21.289
+      },
+      "priority_and_checklist": {
+        "n": 40,
+        "mean_ms": 0.801,
+        "p50_ms": 0.72,
+        "p95_ms": 1.501,
+        "max_ms": 1.955,
+        "min_ms": 0.381
+      }
+    },
+    "budget_max_p95_ms": 300.0,
+    "meets_p95_latency_budget": true
+  },
+  "m1_fallback_engine": {
+    "active_model": "M1_TFIDF_LogReg_Fallback",
+    "fallback_active": true,
+    "end_to_end": {
+      "n": 40,
+      "mean_ms": 58.091,
+      "p50_ms": 52.709,
+      "p95_ms": 81.366,
+      "max_ms": 129.373,
+      "min_ms": 46.292
+    },
+    "meets_p95_latency_budget": true
+  },
+  "on_demand_occlusion": {
+    "sample_count": 5,
+    "target_cpu_ms": 45.0,
+    "summary": {
+      "n": 5,
+      "mean_ms": 1094.568,
+      "p50_ms": 1118.1,
+      "p95_ms": 1819.21,
+      "max_ms": 1888.27,
+      "min_ms": 310.78
+    },
+    "meets_45ms_target": false
+  }
+}

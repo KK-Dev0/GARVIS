@@ -1,0 +1,7 @@
+model,text_column,val_select_acc,val_select_macro_f1,val_select_weighted_f1,test_repos_acc,test_repos_macro_f1,test_repos_weighted_f1,test_repos_worst_repo_f1,test_temporal_acc,test_temporal_macro_f1,test_temporal_weighted_f1,test_temporal_worst_repo_f1
+M0_Majority,text_stripped,0.554994,0.178455,0.396167,0.635638,0.194309,0.494041,0.166667,0.690645,0.204255,0.564271,0.159696
+M0_Keyword_Rule,text_stripped,0.621706,0.405666,0.54399,0.483751,0.315132,0.512596,0.242498,0.740043,0.501003,0.72485,0.225792
+M1_TFIDF_LogReg,text_stripped,0.698061,0.558611,0.670552,0.848197,0.604644,0.842114,0.563851,0.892251,0.704183,0.882015,0.344974
+M1_TFIDF_LinearSVM_Ref,text_stripped,0.701951,0.568835,0.676377,0.852995,0.60748,0.847419,0.58538,0.894721,0.710142,0.883865,0.393458
+M2_BGE_Small_LogReg,text_stripped,0.695061,0.551768,0.67274,0.795643,0.5405,0.808088,0.537501,0.835752,0.621868,0.836527,0.385348
+M4_OOF_Stacker_M1_M2,text_stripped,0.729621,0.643563,0.724384,0.801724,0.591261,0.827339,0.660612,0.871874,0.707551,0.875722,0.50505

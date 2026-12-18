@@ -1,0 +1,120 @@
+{
+  "generated_at_utc": "2026-12-18T12:42:15.420714+00:00",
+  "elapsed_seconds": 1610.83,
+  "selected_primary_model": "m4_oof_stacker",
+  "m4_retained": true,
+  "m4_val_select_p_value": 0.000999,
+  "m3_status": "pending_colab_t4_gpu_execution",
+  "headline_metrics_selected_model": {
+    "val_select_macro_f1": 0.643563,
+    "test_repos_macro_f1": 0.591261,
+    "test_repos_accuracy": 0.801724,
+    "test_repos_worst_repo": "scikit-learn/scikit-learn",
+    "test_repos_worst_repo_macro_f1": 0.660612,
+    "test_temporal_macro_f1": 0.707551,
+    "test_temporal_accuracy": 0.871874
+  },
+  "calibration_headline": {
+    "temperature": 1.130559,
+    "abstention_threshold": 0.86,
+    "test_repos_pre_ece": 0.073927,
+    "test_repos_post_ece": 0.111343,
+    "test_repos_selective_precision": 0.918539,
+    "test_repos_selective_coverage": 0.17875,
+    "test_temporal_selective_precision": 0.96843,
+    "test_temporal_selective_coverage": 0.36184
+  },
+  "priority_headline": {
+    "test_repos_qwk": 0.0831,
+    "test_repos_macro_f1": 0.228762,
+    "test_temporal_qwk": 0.089925
+  },
+  "duplicate_headline": {
+    "pair_count_evaluated": 33,
+    "hit_rate_at_3_unconstrained": 0.69697,
+    "hit_rate_at_3_threshold_082": 0.636364,
+    "mrr": 0.552003
+  },
+  "cpu_benchmark_headline": {
+    "primary_p50_ms": 116.983,
+    "primary_p95_ms": 225.183,
+    "meets_300ms_p95": true,
+    "fallback_p50_ms": 52.709,
+    "fallback_p95_ms": 81.366,
+    "total_onnx_size_mb": 32.2413,
+    "meets_150mb_onnx": true,
+    "rss_mb": 1001.69,
+    "engine_rss_delta_mb": 170.62,
+    "meets_ram_budget": true,
+    "occlusion_p50_ms": 1118.1,
+    "occlusion_meets_45ms_target": false
+  },
+  "manifest_artifact_count": 13,
+  "manifest_artifacts": {
+    "bge_small_int8_onnx": {
+      "relative_path": "models/bge-small-en-v1.5/model_int8.onnx",
+      "sha256": "bf490cda80c5d8b2c8068e60f37304638846cdb1fd124886e42046a7bd56cc63",
+      "size_bytes": 33807414
+    },
+    "bge_small_tokenizer": {
+      "relative_path": "models/bge-small-en-v1.5/tokenizer.json",
+      "sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+      "size_bytes": 711396
+    },
+    "m0_keyword_baseline": {
+      "relative_path": "models/phase3/m0_keyword_baseline.json",
+      "sha256": "43afaa0efd533215262e825e92aef61abc72eb07abff43539c3309a348a7ed3d",
+      "size_bytes": 296
+    },
+    "m1_calibrator": {
+      "relative_path": "models/phase3/m1_calibrator.json",
+      "sha256": "549b37f0ff1f38658d5f4f5c7c9f30e1c15ad32e1bcb675127a317aa9fee942b",
+      "size_bytes": 492
+    },
+    "m1_tfidf_meta": {
+      "relative_path": "models/phase3/m1_tfidf_meta.json",
+      "sha256": "8cbdba61c358146ed8b356d070359ffb17277b0b0446a52ace8a982a14b06741",
+      "size_bytes": 1117410
+    },
+    "m1_tfidf_weights": {
+      "relative_path": "models/phase3/m1_tfidf_weights.safetensors",
+      "sha256": "b8143b1cb3e1fb1873a12783e42ed103368ba24f9259e9c727f4b5b7dc62b579",
+      "size_bytes": 1000312
+    },
+    "m2_bge_logreg_meta": {
+      "relative_path": "models/phase3/m2_bge_logreg_meta.json",
+      "sha256": "de2a18fd5249e0a894fa0335c714432ecef9f5a05b067eb43e2ed1fb823fb264",
+      "size_bytes": 315
+    },
+    "m2_bge_logreg_weights": {
+      "relative_path": "models/phase3/m2_bge_logreg_weights.safetensors",
+      "sha256": "3c10a11ca525d6f35f26ee053377ec057e5e487d90228da2990c8daf37fc8a01",
+      "size_bytes": 6304
+    },
+    "m4_stacker_meta": {
+      "relative_path": "models/phase3/m4_stacker_meta.json",
+      "sha256": "fd25947219ca8ace495d71eabf1fca81e5d391c3f5f39097814674f5bbaad3db",
+      "size_bytes": 400
+    },
+    "m4_stacker_weights": {
+      "relative_path": "models/phase3/m4_stacker_weights.safetensors",
+      "sha256": "b5b7d0eac35bbd064ac92492ff649c763905cab64e61a127f9b77dbaacc58d56",
+      "size_bytes": 512
+    },
+    "primary_calibrator": {
+      "relative_path": "models/phase3/primary_calibrator.json",
+      "sha256": "76cd6aa34ace501f43e405cb05cb89a385013a688e7c1102b82b17be4d5d6895",
+      "size_bytes": 500
+    },
+    "priority_ordinal_meta": {
+      "relative_path": "models/phase3/priority_ordinal_meta.json",
+      "sha256": "401edf76e5a87cd23689ca2f5f7d26e5a6fb2a5ddf086093b35abc904f1affb7",
+      "size_bytes": 511
+    },
+    "priority_ordinal_weights": {
+      "relative_path": "models/phase3/priority_ordinal_weights.safetensors",
+      "sha256": "b4fa097840e37e763355a4daaeb36d2fcc8b3b86ea6fccb9b9d9ee748a46dea9",
+      "size_bytes": 492
+    }
+  }
+}

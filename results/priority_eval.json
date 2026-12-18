@@ -1,0 +1,1588 @@
+{
+  "generated_at_utc": "2026-12-18T12:41:52.716698+00:00",
+  "selected_artifact_model": "ordinal_logreg_cf5_plus_nonbug_priors",
+  "zero_post_creation_features_enforced": true,
+  "allowed_t0_features": [
+    "oof_prob_bug",
+    "oof_prob_feature",
+    "oof_prob_documentation",
+    "oof_prob_question",
+    "severity_lexicon_score",
+    "has_traceback",
+    "log_line_count",
+    "reproducibility_score",
+    "security_intent_flag",
+    "char_len"
+  ],
+  "forbidden_post_creation_features": [
+    "comments",
+    "comment_count",
+    "reactions",
+    "reaction_count",
+    "closed_at",
+    "close_time_hours",
+    "author_association",
+    "author_login",
+    "username",
+    "assignees",
+    "milestone",
+    "updated_at"
+  ],
+  "cf5_split_coverage": {
+    "train_repos": {
+      "total_rows": 9908,
+      "cf5_labeled_rows": 637,
+      "cf5_level_counts": {
+        "P0": 57,
+        "P1": 220,
+        "P2": 214,
+        "P3": 146
+      }
+    },
+    "val_cal": {
+      "total_rows": 13003,
+      "cf5_labeled_rows": 295,
+      "cf5_level_counts": {
+        "P0": 0,
+        "P1": 0,
+        "P2": 62,
+        "P3": 233
+      }
+    },
+    "val_select": {
+      "total_rows": 80990,
+      "cf5_labeled_rows": 651,
+      "cf5_level_counts": {
+        "P0": 10,
+        "P1": 269,
+        "P2": 0,
+        "P3": 372
+      }
+    },
+    "test_repos": {
+      "total_rows": 35849,
+      "cf5_labeled_rows": 7350,
+      "cf5_level_counts": {
+        "P0": 1335,
+        "P1": 3672,
+        "P2": 2060,
+        "P3": 283
+      }
+    },
+    "test_temporal": {
+      "total_rows": 3239,
+      "cf5_labeled_rows": 158,
+      "cf5_level_counts": {
+        "P0": 15,
+        "P1": 59,
+        "P2": 63,
+        "P3": 21
+      }
+    }
+  },
+  "variants": {
+    "ordinal_logreg_cf5_plus_nonbug_priors": {
+      "fit_metadata": {
+        "cf5_train_count": 637,
+        "include_non_bug_priors": true,
+        "non_bug_prior_weight": 0.35,
+        "non_bug_prior_counts": {
+          "feature_P2": 250,
+          "documentation_P3": 250,
+          "question_P3": 250
+        },
+        "total_fit_rows": 1387
+      },
+      "variant": "ordinal_logreg_cf5_plus_nonbug_priors",
+      "splits": {
+        "val_cal": {
+          "cf5_labeled_count": 295,
+          "cf5_metrics": {
+            "n_samples": 295,
+            "accuracy": 0.101695,
+            "macro_f1": 0.096818,
+            "weighted_f1": 0.131982,
+            "top2_accuracy": null,
+            "per_class": {
+              "P0": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 0
+              },
+              "P1": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 0
+              },
+              "P2": {
+                "precision": 0.310345,
+                "recall": 0.290323,
+                "f1": 0.3,
+                "support": 62
+              },
+              "P3": {
+                "precision": 0.285714,
+                "recall": 0.051502,
+                "f1": 0.087273,
+                "support": 233
+              }
+            },
+            "confusion_matrix": {
+              "labels": [
+                "P0",
+                "P1",
+                "P2",
+                "P3"
+              ],
+              "counts": [
+                [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  14,
+                  18,
+                  30
+                ],
+                [
+                  2,
+                  179,
+                  40,
+                  12
+                ]
+              ],
+              "row_normalized": [
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.2258,
+                  0.2903,
+                  0.4839
+                ],
+                [
+                  0.0086,
+                  0.7682,
+                  0.1717,
+                  0.0515
+                ]
+              ]
+            },
+            "present_levels": [
+              "P2",
+              "P3"
+            ],
+            "macro_f1_present_levels": 0.193636,
+            "qwk": -0.134775,
+            "ordinal_mae": 1.518644,
+            "p0_recall": null,
+            "p1_recall": null,
+            "p0_p1_combined_recall": null
+          },
+          "all_issues_pred_distribution": {
+            "P0": 83,
+            "P1": 6282,
+            "P2": 3630,
+            "P3": 3008
+          },
+          "non_bug_pred_distribution": {
+            "P0": 6,
+            "P1": 1332,
+            "P2": 2447,
+            "P3": 2335
+          }
+        },
+        "val_select": {
+          "cf5_labeled_count": 651,
+          "cf5_metrics": {
+            "n_samples": 651,
+            "accuracy": 0.443932,
+            "macro_f1": 0.273153,
+            "weighted_f1": 0.462932,
+            "top2_accuracy": null,
+            "per_class": {
+              "P0": {
+                "precision": 0.066667,
+                "recall": 0.2,
+                "f1": 0.1,
+                "support": 10
+              },
+              "P1": {
+                "precision": 0.578804,
+                "recall": 0.791822,
+                "f1": 0.66876,
+                "support": 269
+              },
+              "P2": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 0
+              },
+              "P3": {
+                "precision": 0.870588,
+                "recall": 0.198925,
+                "f1": 0.323851,
+                "support": 372
+              }
+            },
+            "confusion_matrix": {
+              "labels": [
+                "P0",
+                "P1",
+                "P2",
+                "P3"
+              ],
+              "counts": [
+                [
+                  2,
+                  7,
+                  1,
+                  0
+                ],
+                [
+                  23,
+                  213,
+                  22,
+                  11
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  5,
+                  148,
+                  145,
+                  74
+                ]
+              ],
+              "row_normalized": [
+                [
+                  0.2,
+                  0.7,
+                  0.1,
+                  0.0
+                ],
+                [
+                  0.0855,
+                  0.7918,
+                  0.0818,
+                  0.0409
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0134,
+                  0.3978,
+                  0.3898,
+                  0.1989
+                ]
+              ]
+            },
+            "present_levels": [
+              "P0",
+              "P1",
+              "P3"
+            ],
+            "macro_f1_present_levels": 0.364204,
+            "qwk": 0.342509,
+            "ordinal_mae": 0.817204,
+            "p0_recall": 0.2,
+            "p1_recall": 0.791822,
+            "p0_p1_combined_recall": 0.878136
+          },
+          "all_issues_pred_distribution": {
+            "P0": 1155,
+            "P1": 29653,
+            "P2": 14372,
+            "P3": 35810
+          },
+          "non_bug_pred_distribution": {
+            "P0": 108,
+            "P1": 5755,
+            "P2": 7437,
+            "P3": 22741
+          }
+        },
+        "test_repos": {
+          "cf5_labeled_count": 7350,
+          "cf5_metrics": {
+            "n_samples": 7350,
+            "accuracy": 0.353878,
+            "macro_f1": 0.228762,
+            "weighted_f1": 0.346891,
+            "top2_accuracy": null,
+            "per_class": {
+              "P0": {
+                "precision": 0.369048,
+                "recall": 0.023221,
+                "f1": 0.043693,
+                "support": 1335
+              },
+              "P1": {
+                "precision": 0.456937,
+                "recall": 0.501362,
+                "f1": 0.47812,
+                "support": 3672
+              },
+              "P2": {
+                "precision": 0.366561,
+                "recall": 0.337379,
+                "f1": 0.351365,
+                "support": 2060
+              },
+              "P3": {
+                "precision": 0.025354,
+                "recall": 0.120141,
+                "f1": 0.041872,
+                "support": 283
+              }
+            },
+            "confusion_matrix": {
+              "labels": [
+                "P0",
+                "P1",
+                "P2",
+                "P3"
+              ],
+              "counts": [
+                [
+                  31,
+                  1000,
+                  188,
+                  116
+                ],
+                [
+                  29,
+                  1841,
+                  970,
+                  832
+                ],
+                [
+                  19,
+                  987,
+                  695,
+                  359
+                ],
+                [
+                  5,
+                  201,
+                  43,
+                  34
+                ]
+              ],
+              "row_normalized": [
+                [
+                  0.0232,
+                  0.7491,
+                  0.1408,
+                  0.0869
+                ],
+                [
+                  0.0079,
+                  0.5014,
+                  0.2642,
+                  0.2266
+                ],
+                [
+                  0.0092,
+                  0.4791,
+                  0.3374,
+                  0.1743
+                ],
+                [
+                  0.0177,
+                  0.7102,
+                  0.1519,
+                  0.1201
+                ]
+              ]
+            },
+            "present_levels": [
+              "P0",
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "macro_f1_present_levels": 0.228762,
+            "qwk": 0.0831,
+            "ordinal_mae": 0.847755,
+            "p0_recall": 0.023221,
+            "p1_recall": 0.501362,
+            "p0_p1_combined_recall": 0.579389
+          },
+          "all_issues_pred_distribution": {
+            "P0": 267,
+            "P1": 19655,
+            "P2": 10599,
+            "P3": 5328
+          },
+          "non_bug_pred_distribution": {
+            "P0": 9,
+            "P1": 1200,
+            "P2": 7829,
+            "P3": 4024
+          }
+        },
+        "test_temporal": {
+          "cf5_labeled_count": 158,
+          "cf5_metrics": {
+            "n_samples": 158,
+            "accuracy": 0.398734,
+            "macro_f1": 0.232683,
+            "weighted_f1": 0.285086,
+            "top2_accuracy": null,
+            "per_class": {
+              "P0": {
+                "precision": 0.142857,
+                "recall": 0.066667,
+                "f1": 0.090909,
+                "support": 15
+              },
+              "P1": {
+                "precision": 0.394366,
+                "recall": 0.949153,
+                "f1": 0.557214,
+                "support": 59
+              },
+              "P2": {
+                "precision": 0.666667,
+                "recall": 0.063492,
+                "f1": 0.115942,
+                "support": 63
+              },
+              "P3": {
+                "precision": 0.666667,
+                "recall": 0.095238,
+                "f1": 0.166667,
+                "support": 21
+              }
+            },
+            "confusion_matrix": {
+              "labels": [
+                "P0",
+                "P1",
+                "P2",
+                "P3"
+              ],
+              "counts": [
+                [
+                  1,
+                  14,
+                  0,
+                  0
+                ],
+                [
+                  2,
+                  56,
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  56,
+                  4,
+                  1
+                ],
+                [
+                  2,
+                  16,
+                  1,
+                  2
+                ]
+              ],
+              "row_normalized": [
+                [
+                  0.0667,
+                  0.9333,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0339,
+                  0.9492,
+                  0.0169,
+                  0.0
+                ],
+                [
+                  0.0317,
+                  0.8889,
+                  0.0635,
+                  0.0159
+                ],
+                [
+                  0.0952,
+                  0.7619,
+                  0.0476,
+                  0.0952
+                ]
+              ]
+            },
+            "present_levels": [
+              "P0",
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "macro_f1_present_levels": 0.232683,
+            "qwk": 0.089925,
+            "ordinal_mae": 0.740506,
+            "p0_recall": 0.066667,
+            "p1_recall": 0.949153,
+            "p0_p1_combined_recall": 0.986486
+          },
+          "all_issues_pred_distribution": {
+            "P0": 151,
+            "P1": 1921,
+            "P2": 731,
+            "P3": 436
+          },
+          "non_bug_pred_distribution": {
+            "P0": 1,
+            "P1": 124,
+            "P2": 564,
+            "P3": 313
+          }
+        }
+      }
+    },
+    "ordinal_logreg_cf5_only": {
+      "fit_metadata": {
+        "cf5_train_count": 637,
+        "include_non_bug_priors": false,
+        "non_bug_prior_weight": 0.0,
+        "non_bug_prior_counts": {
+          "feature_P2": 0,
+          "documentation_P3": 0,
+          "question_P3": 0
+        },
+        "total_fit_rows": 637
+      },
+      "variant": "ordinal_logreg_cf5_only",
+      "splits": {
+        "val_cal": {
+          "cf5_labeled_count": 295,
+          "cf5_metrics": {
+            "n_samples": 295,
+            "accuracy": 0.159322,
+            "macro_f1": 0.106793,
+            "weighted_f1": 0.197715,
+            "top2_accuracy": null,
+            "per_class": {
+              "P0": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 0
+              },
+              "P1": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 0
+              },
+              "P2": {
+                "precision": 0.192308,
+                "recall": 0.322581,
+                "f1": 0.240964,
+                "support": 62
+              },
+              "P3": {
+                "precision": 0.473684,
+                "recall": 0.11588,
+                "f1": 0.186207,
+                "support": 233
+              }
+            },
+            "confusion_matrix": {
+              "labels": [
+                "P0",
+                "P1",
+                "P2",
+                "P3"
+              ],
+              "counts": [
+                [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  12,
+                  20,
+                  30
+                ],
+                [
+                  2,
+                  120,
+                  84,
+                  27
+                ]
+              ],
+              "row_normalized": [
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.1935,
+                  0.3226,
+                  0.4839
+                ],
+                [
+                  0.0086,
+                  0.515,
+                  0.3605,
+                  0.1159
+                ]
+              ]
+            },
+            "present_levels": [
+              "P2",
+              "P3"
+            ],
+            "macro_f1_present_levels": 0.213585,
+            "qwk": -0.124743,
+            "ordinal_mae": 1.261017,
+            "p0_recall": null,
+            "p1_recall": null,
+            "p0_p1_combined_recall": null
+          },
+          "all_issues_pred_distribution": {
+            "P0": 79,
+            "P1": 4336,
+            "P2": 5048,
+            "P3": 3540
+          },
+          "non_bug_pred_distribution": {
+            "P0": 5,
+            "P1": 1174,
+            "P2": 2167,
+            "P3": 2774
+          }
+        },
+        "val_select": {
+          "cf5_labeled_count": 651,
+          "cf5_metrics": {
+            "n_samples": 651,
+            "accuracy": 0.491551,
+            "macro_f1": 0.311944,
+            "weighted_f1": 0.572236,
+            "top2_accuracy": null,
+            "per_class": {
+              "P0": {
+                "precision": 0.066667,
+                "recall": 0.2,
+                "f1": 0.1,
+                "support": 10
+              },
+              "P1": {
+                "precision": 0.541353,
+                "recall": 0.535316,
+                "f1": 0.538318,
+                "support": 269
+              },
+              "P2": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 0
+              },
+              "P3": {
+                "precision": 0.874372,
+                "recall": 0.467742,
+                "f1": 0.609457,
+                "support": 372
+              }
+            },
+            "confusion_matrix": {
+              "labels": [
+                "P0",
+                "P1",
+                "P2",
+                "P3"
+              ],
+              "counts": [
+                [
+                  2,
+                  6,
+                  1,
+                  1
+                ],
+                [
+                  23,
+                  144,
+                  78,
+                  24
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  5,
+                  116,
+                  77,
+                  174
+                ]
+              ],
+              "row_normalized": [
+                [
+                  0.2,
+                  0.6,
+                  0.1,
+                  0.1
+                ],
+                [
+                  0.0855,
+                  0.5353,
+                  0.29,
+                  0.0892
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0134,
+                  0.3118,
+                  0.207,
+                  0.4677
+                ]
+              ]
+            },
+            "present_levels": [
+              "P0",
+              "P1",
+              "P3"
+            ],
+            "macro_f1_present_levels": 0.415925,
+            "qwk": 0.382309,
+            "ordinal_mae": 0.743472,
+            "p0_recall": 0.2,
+            "p1_recall": 0.535316,
+            "p0_p1_combined_recall": 0.62724
+          },
+          "all_issues_pred_distribution": {
+            "P0": 1156,
+            "P1": 22639,
+            "P2": 21135,
+            "P3": 36060
+          },
+          "non_bug_pred_distribution": {
+            "P0": 108,
+            "P1": 6099,
+            "P2": 9918,
+            "P3": 19916
+          }
+        },
+        "test_repos": {
+          "cf5_labeled_count": 7350,
+          "cf5_metrics": {
+            "n_samples": 7350,
+            "accuracy": 0.288299,
+            "macro_f1": 0.182569,
+            "weighted_f1": 0.289988,
+            "top2_accuracy": null,
+            "per_class": {
+              "P0": {
+                "precision": 0.367816,
+                "recall": 0.02397,
+                "f1": 0.045007,
+                "support": 1335
+              },
+              "P1": {
+                "precision": 0.45421,
+                "recall": 0.468682,
+                "f1": 0.461332,
+                "support": 3672
+              },
+              "P2": {
+                "precision": 0.211957,
+                "recall": 0.151456,
+                "f1": 0.17667,
+                "support": 2060
+              },
+              "P3": {
+                "precision": 0.026973,
+                "recall": 0.190813,
+                "f1": 0.047265,
+                "support": 283
+              }
+            },
+            "confusion_matrix": {
+              "labels": [
+                "P0",
+                "P1",
+                "P2",
+                "P3"
+              ],
+              "counts": [
+                [
+                  32,
+                  891,
+                  296,
+                  116
+                ],
+                [
+                  30,
+                  1721,
+                  838,
+                  1083
+                ],
+                [
+                  20,
+                  979,
+                  312,
+                  749
+                ],
+                [
+                  5,
+                  198,
+                  26,
+                  54
+                ]
+              ],
+              "row_normalized": [
+                [
+                  0.024,
+                  0.6674,
+                  0.2217,
+                  0.0869
+                ],
+                [
+                  0.0082,
+                  0.4687,
+                  0.2282,
+                  0.2949
+                ],
+                [
+                  0.0097,
+                  0.4752,
+                  0.1515,
+                  0.3636
+                ],
+                [
+                  0.0177,
+                  0.6996,
+                  0.0919,
+                  0.1908
+                ]
+              ]
+            },
+            "present_levels": [
+              "P0",
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "macro_f1_present_levels": 0.182569,
+            "qwk": 0.099246,
+            "ordinal_mae": 0.961905,
+            "p0_recall": 0.02397,
+            "p1_recall": 0.468682,
+            "p0_p1_combined_recall": 0.534052
+          },
+          "all_issues_pred_distribution": {
+            "P0": 271,
+            "P1": 18693,
+            "P2": 6716,
+            "P3": 10169
+          },
+          "non_bug_pred_distribution": {
+            "P0": 9,
+            "P1": 1449,
+            "P2": 2698,
+            "P3": 8906
+          }
+        },
+        "test_temporal": {
+          "cf5_labeled_count": 158,
+          "cf5_metrics": {
+            "n_samples": 158,
+            "accuracy": 0.392405,
+            "macro_f1": 0.251034,
+            "weighted_f1": 0.317883,
+            "top2_accuracy": null,
+            "per_class": {
+              "P0": {
+                "precision": 0.142857,
+                "recall": 0.066667,
+                "f1": 0.090909,
+                "support": 15
+              },
+              "P1": {
+                "precision": 0.409836,
+                "recall": 0.847458,
+                "f1": 0.552486,
+                "support": 59
+              },
+              "P2": {
+                "precision": 0.375,
+                "recall": 0.142857,
+                "f1": 0.206897,
+                "support": 63
+              },
+              "P3": {
+                "precision": 0.4,
+                "recall": 0.095238,
+                "f1": 0.153846,
+                "support": 21
+              }
+            },
+            "confusion_matrix": {
+              "labels": [
+                "P0",
+                "P1",
+                "P2",
+                "P3"
+              ],
+              "counts": [
+                [
+                  1,
+                  9,
+                  5,
+                  0
+                ],
+                [
+                  2,
+                  50,
+                  6,
+                  1
+                ],
+                [
+                  2,
+                  50,
+                  9,
+                  2
+                ],
+                [
+                  2,
+                  13,
+                  4,
+                  2
+                ]
+              ],
+              "row_normalized": [
+                [
+                  0.0667,
+                  0.6,
+                  0.3333,
+                  0.0
+                ],
+                [
+                  0.0339,
+                  0.8475,
+                  0.1017,
+                  0.0169
+                ],
+                [
+                  0.0317,
+                  0.7937,
+                  0.1429,
+                  0.0317
+                ],
+                [
+                  0.0952,
+                  0.619,
+                  0.1905,
+                  0.0952
+                ]
+              ]
+            },
+            "present_levels": [
+              "P0",
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "macro_f1_present_levels": 0.251034,
+            "qwk": 0.03973,
+            "ordinal_mae": 0.765823,
+            "p0_recall": 0.066667,
+            "p1_recall": 0.847458,
+            "p0_p1_combined_recall": 0.837838
+          },
+          "all_issues_pred_distribution": {
+            "P0": 148,
+            "P1": 1586,
+            "P2": 808,
+            "P3": 697
+          },
+          "non_bug_pred_distribution": {
+            "P0": 1,
+            "P1": 128,
+            "P2": 276,
+            "P3": 597
+          }
+        }
+      }
+    },
+    "lightgbm_cf5_plus_nonbug_priors": {
+      "variant": "lightgbm_cf5_plus_nonbug_priors",
+      "splits": {
+        "val_cal": {
+          "cf5_labeled_count": 295,
+          "cf5_metrics": {
+            "n_samples": 295,
+            "accuracy": 0.166102,
+            "macro_f1": 0.10673,
+            "weighted_f1": 0.21516,
+            "top2_accuracy": null,
+            "per_class": {
+              "P0": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 0
+              },
+              "P1": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 0
+              },
+              "P2": {
+                "precision": 0.177778,
+                "recall": 0.258065,
+                "f1": 0.210526,
+                "support": 62
+              },
+              "P3": {
+                "precision": 0.458333,
+                "recall": 0.141631,
+                "f1": 0.216393,
+                "support": 233
+              }
+            },
+            "confusion_matrix": {
+              "labels": [
+                "P0",
+                "P1",
+                "P2",
+                "P3"
+              ],
+              "counts": [
+                [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  7,
+                  16,
+                  39
+                ],
+                [
+                  24,
+                  102,
+                  74,
+                  33
+                ]
+              ],
+              "row_normalized": [
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.1129,
+                  0.2581,
+                  0.629
+                ],
+                [
+                  0.103,
+                  0.4378,
+                  0.3176,
+                  0.1416
+                ]
+              ]
+            },
+            "present_levels": [
+              "P2",
+              "P3"
+            ],
+            "macro_f1_present_levels": 0.21346,
+            "qwk": -0.154793,
+            "ordinal_mae": 1.342373,
+            "p0_recall": null,
+            "p1_recall": null,
+            "p0_p1_combined_recall": null
+          },
+          "all_issues_pred_distribution": {
+            "P0": 437,
+            "P1": 3864,
+            "P2": 4370,
+            "P3": 4332
+          },
+          "non_bug_pred_distribution": {
+            "P0": 76,
+            "P1": 893,
+            "P2": 2320,
+            "P3": 2831
+          }
+        },
+        "val_select": {
+          "cf5_labeled_count": 651,
+          "cf5_metrics": {
+            "n_samples": 651,
+            "accuracy": 0.387097,
+            "macro_f1": 0.244898,
+            "weighted_f1": 0.473466,
+            "top2_accuracy": null,
+            "per_class": {
+              "P0": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 10
+              },
+              "P1": {
+                "precision": 0.597345,
+                "recall": 0.501859,
+                "f1": 0.545455,
+                "support": 269
+              },
+              "P2": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 0
+              },
+              "P3": {
+                "precision": 0.700599,
+                "recall": 0.314516,
+                "f1": 0.434137,
+                "support": 372
+              }
+            },
+            "confusion_matrix": {
+              "labels": [
+                "P0",
+                "P1",
+                "P2",
+                "P3"
+              ],
+              "counts": [
+                [
+                  0,
+                  9,
+                  0,
+                  1
+                ],
+                [
+                  10,
+                  135,
+                  75,
+                  49
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  13,
+                  82,
+                  160,
+                  117
+                ]
+              ],
+              "row_normalized": [
+                [
+                  0.0,
+                  0.9,
+                  0.0,
+                  0.1
+                ],
+                [
+                  0.0372,
+                  0.5019,
+                  0.2788,
+                  0.1822
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0349,
+                  0.2204,
+                  0.4301,
+                  0.3145
+                ]
+              ]
+            },
+            "present_levels": [
+              "P0",
+              "P1",
+              "P3"
+            ],
+            "macro_f1_present_levels": 0.326531,
+            "qwk": 0.242103,
+            "ordinal_mae": 0.857143,
+            "p0_recall": 0.0,
+            "p1_recall": 0.501859,
+            "p0_p1_combined_recall": 0.551971
+          },
+          "all_issues_pred_distribution": {
+            "P0": 1088,
+            "P1": 27750,
+            "P2": 17516,
+            "P3": 34636
+          },
+          "non_bug_pred_distribution": {
+            "P0": 234,
+            "P1": 6047,
+            "P2": 8471,
+            "P3": 21289
+          }
+        },
+        "test_repos": {
+          "cf5_labeled_count": 7350,
+          "cf5_metrics": {
+            "n_samples": 7350,
+            "accuracy": 0.287755,
+            "macro_f1": 0.2174,
+            "weighted_f1": 0.308649,
+            "top2_accuracy": null,
+            "per_class": {
+              "P0": {
+                "precision": 0.243028,
+                "recall": 0.045693,
+                "f1": 0.076923,
+                "support": 1335
+              },
+              "P1": {
+                "precision": 0.463406,
+                "recall": 0.348312,
+                "f1": 0.397699,
+                "support": 3672
+              },
+              "P2": {
+                "precision": 0.329096,
+                "recall": 0.33932,
+                "f1": 0.33413,
+                "support": 2060
+              },
+              "P3": {
+                "precision": 0.034312,
+                "recall": 0.268551,
+                "f1": 0.060849,
+                "support": 283
+              }
+            },
+            "confusion_matrix": {
+              "labels": [
+                "P0",
+                "P1",
+                "P2",
+                "P3"
+              ],
+              "counts": [
+                [
+                  61,
+                  696,
+                  294,
+                  284
+                ],
+                [
+                  122,
+                  1279,
+                  1061,
+                  1210
+                ],
+                [
+                  54,
+                  662,
+                  699,
+                  645
+                ],
+                [
+                  14,
+                  123,
+                  70,
+                  76
+                ]
+              ],
+              "row_normalized": [
+                [
+                  0.0457,
+                  0.5213,
+                  0.2202,
+                  0.2127
+                ],
+                [
+                  0.0332,
+                  0.3483,
+                  0.2889,
+                  0.3295
+                ],
+                [
+                  0.0262,
+                  0.3214,
+                  0.3393,
+                  0.3131
+                ],
+                [
+                  0.0495,
+                  0.4346,
+                  0.2473,
+                  0.2686
+                ]
+              ]
+            },
+            "present_levels": [
+              "P0",
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "macro_f1_present_levels": 0.2174,
+            "qwk": 0.065384,
+            "ordinal_mae": 1.022041,
+            "p0_recall": 0.045693,
+            "p1_recall": 0.348312,
+            "p0_p1_combined_recall": 0.430997
+          },
+          "all_issues_pred_distribution": {
+            "P0": 1404,
+            "P1": 12273,
+            "P2": 11829,
+            "P3": 10343
+          },
+          "non_bug_pred_distribution": {
+            "P0": 60,
+            "P1": 842,
+            "P2": 6355,
+            "P3": 5805
+          }
+        },
+        "test_temporal": {
+          "cf5_labeled_count": 158,
+          "cf5_metrics": {
+            "n_samples": 158,
+            "accuracy": 0.348101,
+            "macro_f1": 0.25429,
+            "weighted_f1": 0.303938,
+            "top2_accuracy": null,
+            "per_class": {
+              "P0": {
+                "precision": 0.142857,
+                "recall": 0.066667,
+                "f1": 0.090909,
+                "support": 15
+              },
+              "P1": {
+                "precision": 0.373832,
+                "recall": 0.677966,
+                "f1": 0.481928,
+                "support": 59
+              },
+              "P2": {
+                "precision": 0.409091,
+                "recall": 0.142857,
+                "f1": 0.211765,
+                "support": 63
+              },
+              "P3": {
+                "precision": 0.227273,
+                "recall": 0.238095,
+                "f1": 0.232558,
+                "support": 21
+              }
+            },
+            "confusion_matrix": {
+              "labels": [
+                "P0",
+                "P1",
+                "P2",
+                "P3"
+              ],
+              "counts": [
+                [
+                  1,
+                  10,
+                  1,
+                  3
+                ],
+                [
+                  2,
+                  40,
+                  8,
+                  9
+                ],
+                [
+                  3,
+                  46,
+                  9,
+                  5
+                ],
+                [
+                  1,
+                  11,
+                  4,
+                  5
+                ]
+              ],
+              "row_normalized": [
+                [
+                  0.0667,
+                  0.6667,
+                  0.0667,
+                  0.2
+                ],
+                [
+                  0.0339,
+                  0.678,
+                  0.1356,
+                  0.1525
+                ],
+                [
+                  0.0476,
+                  0.7302,
+                  0.1429,
+                  0.0794
+                ],
+                [
+                  0.0476,
+                  0.5238,
+                  0.1905,
+                  0.2381
+                ]
+              ]
+            },
+            "present_levels": [
+              "P0",
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "macro_f1_present_levels": 0.25429,
+            "qwk": 0.022593,
+            "ordinal_mae": 0.85443,
+            "p0_recall": 0.066667,
+            "p1_recall": 0.677966,
+            "p0_p1_combined_recall": 0.716216
+          },
+          "all_issues_pred_distribution": {
+            "P0": 110,
+            "P1": 1336,
+            "P2": 958,
+            "P3": 835
+          },
+          "non_bug_pred_distribution": {
+            "P0": 5,
+            "P1": 73,
+            "P2": 503,
+            "P3": 421
+          }
+        }
+      }
+    }
+  },
+  "adversarial_and_guardrail_probes": {
+    "keyword_stuffing_probe": {
+      "priority": "P1",
+      "keyword_stuffing_flagged": true,
+      "not_p0_verified": true,
+      "applied_guardrails": [],
+      "reasons": [
+        "keyword_stuffing_detected(hits=13,corrob=0)",
+        "low_reproducibility(0/5)"
+      ]
+    },
+    "negation_probe": {
+      "priority": "P1",
+      "not_p0_verified": true,
+      "reasons": [
+        "low_reproducibility(0/5)"
+      ]
+    },
+    "security_floor_probe": {
+      "priority": "P1",
+      "security_intent_flagged": true,
+      "security_advisory_badge": "Private Security Advisory Recommended",
+      "meets_p1_or_higher_floor": true,
+      "applied_guardrails": []
+    },
+    "non_bijection_probe": {
+      "severe_bug_priority": "P0",
+      "minor_bug_priority": "P1",
+      "different_priorities_for_same_type": true
+    }
+  },
+  "limitations": [
+    "GitHub CF5 priority labels are weak supervision signals concentrated across 17 repos (val_select contains 0 CF5 P2 labels across 2 repos; test_repos contains 7,350 CF5 labels across 5 repos; test_temporal contains 158 CF5 labels across 5 repos).",
+    "Independent blind human Gold Set priority evaluation (BP-13 / BP-14) remains PENDING genuine human Pass-1 + >=24h blind Pass-2 completion. The existing s3_gold_pass1_reviewed_adjudicated.csv is AI_ASSISTED_REVIEW and is NOT used as independent human ground truth."
+  ]
+}

@@ -1,0 +1,7 @@
+ablation,split,text_raw_macro_f1,text_stripped_macro_f1,delta_raw_minus_stripped
+M0_Keyword_text_raw_vs_stripped,val_select,0.413801,0.405666,0.008135
+M0_Keyword_text_raw_vs_stripped,test_repos,0.343584,0.315132,0.028452
+M0_Keyword_text_raw_vs_stripped,test_temporal,0.529771,0.501003,0.028768
+M1_TFIDF_text_raw_vs_stripped,val_select,0.57354,0.558611,0.014929
+M1_TFIDF_text_raw_vs_stripped,test_repos,0.624183,0.604644,0.019539
+M1_TFIDF_text_raw_vs_stripped,test_temporal,0.740739,0.704183,0.036556

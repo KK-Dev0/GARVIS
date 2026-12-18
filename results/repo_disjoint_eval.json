@@ -1,0 +1,1147 @@
+{
+  "generated_at_utc": "2026-12-18T12:42:15.381514+00:00",
+  "split": "test_repos",
+  "selected_primary_model": "m4_oof_stacker",
+  "n_samples": 35849,
+  "repo_count": 6,
+  "models": {
+    "M0_Majority": {
+      "metrics": {
+        "n_samples": 35849,
+        "accuracy": 0.635638,
+        "macro_f1": 0.194309,
+        "weighted_f1": 0.494041,
+        "top2_accuracy": 0.921923,
+        "per_class": {
+          "bug": {
+            "precision": 0.635638,
+            "recall": 1.0,
+            "f1": 0.777236,
+            "support": 22787
+          },
+          "feature": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 10263
+          },
+          "documentation": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 2391
+          },
+          "question": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 408
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "bug",
+            "feature",
+            "documentation",
+            "question"
+          ],
+          "counts": [
+            [
+              22787,
+              0,
+              0,
+              0
+            ],
+            [
+              10263,
+              0,
+              0,
+              0
+            ],
+            [
+              2391,
+              0,
+              0,
+              0
+            ],
+            [
+              408,
+              0,
+              0,
+              0
+            ]
+          ],
+          "row_normalized": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        }
+      },
+      "per_repo": {
+        "repo_count": 6,
+        "eligible_repo_count_ge_min": 6,
+        "min_samples_for_worst": 20,
+        "worst_repo": "scikit-learn/scikit-learn",
+        "worst_repo_macro_f1": 0.166667,
+        "mean_repo_macro_f1": 0.250604,
+        "per_repo": {
+          "eslint/eslint": {
+            "n_samples": 1263,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.37688,
+            "macro_f1_present_classes": 0.18248,
+            "macro_f1_all_4_classes": 0.13686
+          },
+          "etcd-io/etcd": {
+            "n_samples": 1229,
+            "classes_present": [
+              "bug",
+              "question"
+            ],
+            "accuracy": 0.671277,
+            "macro_f1_present_classes": 0.401655,
+            "macro_f1_all_4_classes": 0.200828
+          },
+          "kubernetes/kubernetes": {
+            "n_samples": 22148,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.681416,
+            "macro_f1_present_classes": 0.270175,
+            "macro_f1_all_4_classes": 0.202632
+          },
+          "ray-project/ray": {
+            "n_samples": 6163,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.615772,
+            "macro_f1_present_classes": 0.254067,
+            "macro_f1_all_4_classes": 0.19055
+          },
+          "scikit-learn/scikit-learn": {
+            "n_samples": 1554,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation",
+              "question"
+            ],
+            "accuracy": 0.5,
+            "macro_f1_present_classes": 0.166667,
+            "macro_f1_all_4_classes": 0.166667
+          },
+          "typst/typst": {
+            "n_samples": 3492,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.521764,
+            "macro_f1_present_classes": 0.228579,
+            "macro_f1_all_4_classes": 0.171434
+          }
+        }
+      }
+    },
+    "M0_Keyword_Rule": {
+      "metrics": {
+        "n_samples": 35849,
+        "accuracy": 0.483751,
+        "macro_f1": 0.315132,
+        "weighted_f1": 0.512596,
+        "top2_accuracy": 0.879327,
+        "per_class": {
+          "bug": {
+            "precision": 0.65834,
+            "recall": 0.648835,
+            "f1": 0.653553,
+            "support": 22787
+          },
+          "feature": {
+            "precision": 0.460655,
+            "recall": 0.187664,
+            "f1": 0.266685,
+            "support": 10263
+          },
+          "documentation": {
+            "precision": 0.643048,
+            "recall": 0.201171,
+            "f1": 0.306467,
+            "support": 2391
+          },
+          "question": {
+            "precision": 0.017726,
+            "recall": 0.367647,
+            "f1": 0.033822,
+            "support": 408
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "bug",
+            "feature",
+            "documentation",
+            "question"
+          ],
+          "counts": [
+            [
+              14785,
+              2161,
+              176,
+              5665
+            ],
+            [
+              5937,
+              1926,
+              83,
+              2317
+            ],
+            [
+              1491,
+              89,
+              481,
+              330
+            ],
+            [
+              245,
+              5,
+              8,
+              150
+            ]
+          ],
+          "row_normalized": [
+            [
+              0.6488,
+              0.0948,
+              0.0077,
+              0.2486
+            ],
+            [
+              0.5785,
+              0.1877,
+              0.0081,
+              0.2258
+            ],
+            [
+              0.6236,
+              0.0372,
+              0.2012,
+              0.138
+            ],
+            [
+              0.6005,
+              0.0123,
+              0.0196,
+              0.3676
+            ]
+          ]
+        }
+      },
+      "per_repo": {
+        "repo_count": 6,
+        "eligible_repo_count_ge_min": 6,
+        "min_samples_for_worst": 20,
+        "worst_repo": "eslint/eslint",
+        "worst_repo_macro_f1": 0.242498,
+        "mean_repo_macro_f1": 0.382872,
+        "per_repo": {
+          "eslint/eslint": {
+            "n_samples": 1263,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.092637,
+            "macro_f1_present_classes": 0.242498,
+            "macro_f1_all_4_classes": 0.181874
+          },
+          "etcd-io/etcd": {
+            "n_samples": 1229,
+            "classes_present": [
+              "bug",
+              "question"
+            ],
+            "accuracy": 0.430431,
+            "macro_f1_present_classes": 0.413952,
+            "macro_f1_all_4_classes": 0.206976
+          },
+          "kubernetes/kubernetes": {
+            "n_samples": 22148,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.435434,
+            "macro_f1_present_classes": 0.357862,
+            "macro_f1_all_4_classes": 0.268396
+          },
+          "ray-project/ray": {
+            "n_samples": 6163,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.641084,
+            "macro_f1_present_classes": 0.394292,
+            "macro_f1_all_4_classes": 0.295719
+          },
+          "scikit-learn/scikit-learn": {
+            "n_samples": 1554,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation",
+              "question"
+            ],
+            "accuracy": 0.616474,
+            "macro_f1_present_classes": 0.393351,
+            "macro_f1_all_4_classes": 0.393351
+          },
+          "typst/typst": {
+            "n_samples": 3492,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.613688,
+            "macro_f1_present_classes": 0.495274,
+            "macro_f1_all_4_classes": 0.371456
+          }
+        }
+      }
+    },
+    "M1_TFIDF_LogReg": {
+      "metrics": {
+        "n_samples": 35849,
+        "accuracy": 0.848197,
+        "macro_f1": 0.604644,
+        "weighted_f1": 0.842114,
+        "top2_accuracy": 0.958716,
+        "per_class": {
+          "bug": {
+            "precision": 0.913152,
+            "recall": 0.896081,
+            "f1": 0.904536,
+            "support": 22787
+          },
+          "feature": {
+            "precision": 0.745792,
+            "recall": 0.880737,
+            "f1": 0.807667,
+            "support": 10263
+          },
+          "documentation": {
+            "precision": 0.798731,
+            "recall": 0.368465,
+            "f1": 0.504293,
+            "support": 2391
+          },
+          "question": {
+            "precision": 0.256604,
+            "recall": 0.166667,
+            "f1": 0.20208,
+            "support": 408
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "bug",
+            "feature",
+            "documentation",
+            "question"
+          ],
+          "counts": [
+            [
+              20419,
+              2129,
+              134,
+              105
+            ],
+            [
+              1089,
+              9039,
+              78,
+              57
+            ],
+            [
+              637,
+              838,
+              881,
+              35
+            ],
+            [
+              216,
+              114,
+              10,
+              68
+            ]
+          ],
+          "row_normalized": [
+            [
+              0.8961,
+              0.0934,
+              0.0059,
+              0.0046
+            ],
+            [
+              0.1061,
+              0.8807,
+              0.0076,
+              0.0056
+            ],
+            [
+              0.2664,
+              0.3505,
+              0.3685,
+              0.0146
+            ],
+            [
+              0.5294,
+              0.2794,
+              0.0245,
+              0.1667
+            ]
+          ]
+        }
+      },
+      "per_repo": {
+        "repo_count": 6,
+        "eligible_repo_count_ge_min": 6,
+        "min_samples_for_worst": 20,
+        "worst_repo": "etcd-io/etcd",
+        "worst_repo_macro_f1": 0.563851,
+        "mean_repo_macro_f1": 0.707149,
+        "per_repo": {
+          "eslint/eslint": {
+            "n_samples": 1263,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.882027,
+            "macro_f1_present_classes": 0.828843,
+            "macro_f1_all_4_classes": 0.621633
+          },
+          "etcd-io/etcd": {
+            "n_samples": 1229,
+            "classes_present": [
+              "bug",
+              "question"
+            ],
+            "accuracy": 0.668836,
+            "macro_f1_present_classes": 0.563851,
+            "macro_f1_all_4_classes": 0.281926
+          },
+          "kubernetes/kubernetes": {
+            "n_samples": 22148,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.849106,
+            "macro_f1_present_classes": 0.695015,
+            "macro_f1_all_4_classes": 0.521262
+          },
+          "ray-project/ray": {
+            "n_samples": 6163,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.84196,
+            "macro_f1_present_classes": 0.703159,
+            "macro_f1_all_4_classes": 0.52737
+          },
+          "scikit-learn/scikit-learn": {
+            "n_samples": 1554,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation",
+              "question"
+            ],
+            "accuracy": 0.882883,
+            "macro_f1_present_classes": 0.647914,
+            "macro_f1_all_4_classes": 0.647914
+          },
+          "typst/typst": {
+            "n_samples": 3492,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.888889,
+            "macro_f1_present_classes": 0.804111,
+            "macro_f1_all_4_classes": 0.603084
+          }
+        }
+      }
+    },
+    "M1_TFIDF_LinearSVM_Ref": {
+      "metrics": {
+        "n_samples": 35849,
+        "accuracy": 0.852995,
+        "macro_f1": 0.60748,
+        "weighted_f1": 0.847419,
+        "top2_accuracy": 0.952858,
+        "per_class": {
+          "bug": {
+            "precision": 0.909458,
+            "recall": 0.908939,
+            "f1": 0.909199,
+            "support": 22787
+          },
+          "feature": {
+            "precision": 0.76993,
+            "recall": 0.866706,
+            "f1": 0.815457,
+            "support": 10263
+          },
+          "documentation": {
+            "precision": 0.786784,
+            "recall": 0.373484,
+            "f1": 0.506523,
+            "support": 2391
+          },
+          "question": {
+            "precision": 0.204134,
+            "recall": 0.193627,
+            "f1": 0.198742,
+            "support": 408
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "bug",
+            "feature",
+            "documentation",
+            "question"
+          ],
+          "counts": [
+            [
+              20712,
+              1773,
+              142,
+              160
+            ],
+            [
+              1191,
+              8895,
+              88,
+              89
+            ],
+            [
+              656,
+              783,
+              893,
+              59
+            ],
+            [
+              215,
+              102,
+              12,
+              79
+            ]
+          ],
+          "row_normalized": [
+            [
+              0.9089,
+              0.0778,
+              0.0062,
+              0.007
+            ],
+            [
+              0.116,
+              0.8667,
+              0.0086,
+              0.0087
+            ],
+            [
+              0.2744,
+              0.3275,
+              0.3735,
+              0.0247
+            ],
+            [
+              0.527,
+              0.25,
+              0.0294,
+              0.1936
+            ]
+          ]
+        }
+      },
+      "per_repo": {
+        "repo_count": 6,
+        "eligible_repo_count_ge_min": 6,
+        "min_samples_for_worst": 20,
+        "worst_repo": "etcd-io/etcd",
+        "worst_repo_macro_f1": 0.58538,
+        "mean_repo_macro_f1": 0.709247,
+        "per_repo": {
+          "eslint/eslint": {
+            "n_samples": 1263,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.872526,
+            "macro_f1_present_classes": 0.812406,
+            "macro_f1_all_4_classes": 0.609305
+          },
+          "etcd-io/etcd": {
+            "n_samples": 1229,
+            "classes_present": [
+              "bug",
+              "question"
+            ],
+            "accuracy": 0.682669,
+            "macro_f1_present_classes": 0.58538,
+            "macro_f1_all_4_classes": 0.29269
+          },
+          "kubernetes/kubernetes": {
+            "n_samples": 22148,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.857007,
+            "macro_f1_present_classes": 0.7079,
+            "macro_f1_all_4_classes": 0.530925
+          },
+          "ray-project/ray": {
+            "n_samples": 6163,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.842934,
+            "macro_f1_present_classes": 0.710045,
+            "macro_f1_all_4_classes": 0.532534
+          },
+          "scikit-learn/scikit-learn": {
+            "n_samples": 1554,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation",
+              "question"
+            ],
+            "accuracy": 0.883526,
+            "macro_f1_present_classes": 0.647362,
+            "macro_f1_all_4_classes": 0.647362
+          },
+          "typst/typst": {
+            "n_samples": 3492,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.884593,
+            "macro_f1_present_classes": 0.792388,
+            "macro_f1_all_4_classes": 0.594291
+          }
+        }
+      }
+    },
+    "M2_BGE_Small_LogReg": {
+      "metrics": {
+        "n_samples": 35849,
+        "accuracy": 0.795643,
+        "macro_f1": 0.5405,
+        "weighted_f1": 0.808088,
+        "top2_accuracy": 0.93004,
+        "per_class": {
+          "bug": {
+            "precision": 0.919642,
+            "recall": 0.825163,
+            "f1": 0.869845,
+            "support": 22787
+          },
+          "feature": {
+            "precision": 0.730518,
+            "recall": 0.851311,
+            "f1": 0.786302,
+            "support": 10263
+          },
+          "documentation": {
+            "precision": 0.517261,
+            "recall": 0.382267,
+            "f1": 0.439634,
+            "support": 2391
+          },
+          "question": {
+            "precision": 0.041169,
+            "recall": 0.169118,
+            "f1": 0.066219,
+            "support": 408
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "bug",
+            "feature",
+            "documentation",
+            "question"
+          ],
+          "counts": [
+            [
+              18803,
+              2269,
+              499,
+              1216
+            ],
+            [
+              934,
+              8737,
+              307,
+              285
+            ],
+            [
+              551,
+              820,
+              914,
+              106
+            ],
+            [
+              158,
+              134,
+              47,
+              69
+            ]
+          ],
+          "row_normalized": [
+            [
+              0.8252,
+              0.0996,
+              0.0219,
+              0.0534
+            ],
+            [
+              0.091,
+              0.8513,
+              0.0299,
+              0.0278
+            ],
+            [
+              0.2304,
+              0.343,
+              0.3823,
+              0.0443
+            ],
+            [
+              0.3873,
+              0.3284,
+              0.1152,
+              0.1691
+            ]
+          ]
+        }
+      },
+      "per_repo": {
+        "repo_count": 6,
+        "eligible_repo_count_ge_min": 6,
+        "min_samples_for_worst": 20,
+        "worst_repo": "scikit-learn/scikit-learn",
+        "worst_repo_macro_f1": 0.537501,
+        "mean_repo_macro_f1": 0.668163,
+        "per_repo": {
+          "eslint/eslint": {
+            "n_samples": 1263,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.842439,
+            "macro_f1_present_classes": 0.782871,
+            "macro_f1_all_4_classes": 0.587153
+          },
+          "etcd-io/etcd": {
+            "n_samples": 1229,
+            "classes_present": [
+              "bug",
+              "question"
+            ],
+            "accuracy": 0.597234,
+            "macro_f1_present_classes": 0.539795,
+            "macro_f1_all_4_classes": 0.269898
+          },
+          "kubernetes/kubernetes": {
+            "n_samples": 22148,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.792216,
+            "macro_f1_present_classes": 0.67253,
+            "macro_f1_all_4_classes": 0.504397
+          },
+          "ray-project/ray": {
+            "n_samples": 6163,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.803505,
+            "macro_f1_present_classes": 0.708405,
+            "macro_f1_all_4_classes": 0.531304
+          },
+          "scikit-learn/scikit-learn": {
+            "n_samples": 1554,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation",
+              "question"
+            ],
+            "accuracy": 0.782497,
+            "macro_f1_present_classes": 0.537501,
+            "macro_f1_all_4_classes": 0.537501
+          },
+          "typst/typst": {
+            "n_samples": 3492,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.862257,
+            "macro_f1_present_classes": 0.767873,
+            "macro_f1_all_4_classes": 0.575905
+          }
+        }
+      }
+    },
+    "M4_OOF_Stacker_M1_M2": {
+      "metrics": {
+        "n_samples": 35849,
+        "accuracy": 0.801724,
+        "macro_f1": 0.591261,
+        "weighted_f1": 0.827339,
+        "top2_accuracy": 0.921699,
+        "per_class": {
+          "bug": {
+            "precision": 0.933267,
+            "recall": 0.819941,
+            "f1": 0.872941,
+            "support": 22787
+          },
+          "feature": {
+            "precision": 0.780447,
+            "recall": 0.854818,
+            "f1": 0.815941,
+            "support": 10263
+          },
+          "documentation": {
+            "precision": 0.74366,
+            "recall": 0.453785,
+            "f1": 0.563636,
+            "support": 2391
+          },
+          "question": {
+            "precision": 0.063599,
+            "recall": 0.487745,
+            "f1": 0.112525,
+            "support": 408
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "bug",
+            "feature",
+            "documentation",
+            "question"
+          ],
+          "counts": [
+            [
+              18684,
+              1784,
+              249,
+              2070
+            ],
+            [
+              747,
+              8773,
+              111,
+              632
+            ],
+            [
+              453,
+              625,
+              1085,
+              228
+            ],
+            [
+              136,
+              59,
+              14,
+              199
+            ]
+          ],
+          "row_normalized": [
+            [
+              0.8199,
+              0.0783,
+              0.0109,
+              0.0908
+            ],
+            [
+              0.0728,
+              0.8548,
+              0.0108,
+              0.0616
+            ],
+            [
+              0.1895,
+              0.2614,
+              0.4538,
+              0.0954
+            ],
+            [
+              0.3333,
+              0.1446,
+              0.0343,
+              0.4877
+            ]
+          ]
+        }
+      },
+      "per_repo": {
+        "repo_count": 6,
+        "eligible_repo_count_ge_min": 6,
+        "min_samples_for_worst": 20,
+        "worst_repo": "scikit-learn/scikit-learn",
+        "worst_repo_macro_f1": 0.660612,
+        "mean_repo_macro_f1": 0.74665,
+        "per_repo": {
+          "eslint/eslint": {
+            "n_samples": 1263,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.884402,
+            "macro_f1_present_classes": 0.847205,
+            "macro_f1_all_4_classes": 0.635404
+          },
+          "etcd-io/etcd": {
+            "n_samples": 1229,
+            "classes_present": [
+              "bug",
+              "question"
+            ],
+            "accuracy": 0.722539,
+            "macro_f1_present_classes": 0.713843,
+            "macro_f1_all_4_classes": 0.356921
+          },
+          "kubernetes/kubernetes": {
+            "n_samples": 22148,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.779258,
+            "macro_f1_present_classes": 0.704135,
+            "macro_f1_all_4_classes": 0.528101
+          },
+          "ray-project/ray": {
+            "n_samples": 6163,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.80821,
+            "macro_f1_present_classes": 0.735252,
+            "macro_f1_all_4_classes": 0.551439
+          },
+          "scikit-learn/scikit-learn": {
+            "n_samples": 1554,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation",
+              "question"
+            ],
+            "accuracy": 0.893822,
+            "macro_f1_present_classes": 0.660612,
+            "macro_f1_all_4_classes": 0.660612
+          },
+          "typst/typst": {
+            "n_samples": 3492,
+            "classes_present": [
+              "bug",
+              "feature",
+              "documentation"
+            ],
+            "accuracy": 0.889748,
+            "macro_f1_present_classes": 0.818855,
+            "macro_f1_all_4_classes": 0.614141
+          }
+        }
+      }
+    }
+  },
+  "non_english_eval_slice": {
+    "slice_sha256": "70b4c12e8f7faf4a7b5fb7aaa38318173e0bc234b9bb0c452048847780f77d16",
+    "classification": {
+      "n_samples": 601,
+      "accuracy": 0.717138,
+      "macro_f1": 0.674767,
+      "weighted_f1": 0.71429,
+      "top2_accuracy": 0.913478,
+      "per_class": {
+        "bug": {
+          "precision": 0.756923,
+          "recall": 0.798701,
+          "f1": 0.777251,
+          "support": 308
+        },
+        "feature": {
+          "precision": 0.783784,
+          "recall": 0.776786,
+          "f1": 0.780269,
+          "support": 112
+        },
+        "documentation": {
+          "precision": 0.555556,
+          "recall": 0.6,
+          "f1": 0.576923,
+          "support": 25
+        },
+        "question": {
+          "precision": 0.601449,
+          "recall": 0.532051,
+          "f1": 0.564626,
+          "support": 156
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "bug",
+          "feature",
+          "documentation",
+          "question"
+        ],
+        "counts": [
+          [
+            246,
+            13,
+            7,
+            42
+          ],
+          [
+            12,
+            87,
+            1,
+            12
+          ],
+          [
+            4,
+            5,
+            15,
+            1
+          ],
+          [
+            63,
+            6,
+            4,
+            83
+          ]
+        ],
+        "row_normalized": [
+          [
+            0.7987,
+            0.0422,
+            0.0227,
+            0.1364
+          ],
+          [
+            0.1071,
+            0.7768,
+            0.0089,
+            0.1071
+          ],
+          [
+            0.16,
+            0.2,
+            0.6,
+            0.04
+          ],
+          [
+            0.4038,
+            0.0385,
+            0.0256,
+            0.5321
+          ]
+        ]
+      }
+    },
+    "selective_with_non_english_penalty": {
+      "threshold": 0.86,
+      "n_total": 601,
+      "n_accepted": 0,
+      "n_abstained": 601,
+      "coverage": 0.0,
+      "abstention_rate": 1.0,
+      "accepted_precision": null,
+      "accepted_macro_f1": null,
+      "abstained_accuracy": 0.717138,
+      "meets_90pct_precision_target": false,
+      "top2_accuracy": 0.913478,
+      "secondary_class_rate_ge_025": 0.269551,
+      "non_english_count": 601,
+      "non_english_abstained_count": 601
+    }
+  }
+}
