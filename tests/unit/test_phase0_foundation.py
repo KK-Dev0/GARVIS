@@ -142,9 +142,16 @@ def test_python_version_pin_matches_blueprint() -> None:
 def test_cli_unimplemented_downstream_commands_fail_honestly(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    # Phase 3 `reproduce` is now implemented; Phase 4 `serve` remains honestly unimplemented.
-    for cmd in ("serve",):
-        rc = cli_main([cmd])
-        assert rc == 2
-        err = capsys.readouterr().err
-        assert "NOT IMPLEMENTED YET" in err
+    from triage.cli import _cmd_unimplemented, build_parser
+
+    # Verify the honest not-implemented helper contract remains intact
+    rc = _cmd_unimplemented("future-cmd", "Future Scope")
+    assert rc == 2
+    err = capsys.readouterr().err
+    assert "NOT IMPLEMENTED YET" in err
+
+    # Verify all implemented Phase 0-4 CLI subcommands parse cleanly
+    parser = build_parser()
+    for cmd in ("check-env", "validate-configs", "reproduce", "serve", "ingest-m3", "purge-data"):
+        ns = parser.parse_args([cmd])
+        assert ns.command == cmd

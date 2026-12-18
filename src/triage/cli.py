@@ -126,6 +126,30 @@ def _cmd_benchmark_cpu(sample_count: int = 40) -> int:
     return 0
 
 
+def _cmd_ingest_m3(model_dir: str) -> int:
+    from triage.eval.m3_ingest import ingest_and_evaluate_m3
+
+    report = ingest_and_evaluate_m3(model_dir=Path(model_dir))
+    print(json.dumps(report, indent=2))
+    return 0
+
+
+def _cmd_serve(*, host: str | None = None, port: int | None = None) -> int:
+    import uvicorn
+
+    from triage.api.app import create_app
+
+    settings = get_settings()
+    app = create_app(settings=settings)
+    uvicorn.run(
+        app,
+        host=host or settings.triage_host,
+        port=port or settings.triage_port,
+        log_level=settings.triage_log_level.lower(),
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="triage",
@@ -146,7 +170,20 @@ def build_parser() -> argparse.ArgumentParser:
     )
     bench_p = sub.add_parser("benchmark-cpu", help="Run local CPU latency & memory benchmark.")
     bench_p.add_argument("--samples", type=int, default=40, help="Number of issues to benchmark.")
-    sub.add_parser("serve", help="Start FastAPI server (Phase 4+).")
+    m3_p = sub.add_parser(
+        "ingest-m3",
+        help="Verify, register, evaluate, and gate downloaded M3 DistilRoBERTa int8 ONNX bundle.",
+    )
+    m3_p.add_argument(
+        "--model-dir",
+        default="models/m3_distilroberta",
+        help="Directory containing model_int8.onnx, tokenizer.json, and m3_gpu_provenance.json.",
+    )
+    serve_p = sub.add_parser("serve", help="Start GARVIS FastAPI + Atelier Tactical Console.")
+    serve_p.add_argument("--host", default=None, help="Bind host (default from settings).")
+    serve_p.add_argument(
+        "--port", type=int, default=None, help="Bind port (default from settings)."
+    )
     sub.add_parser("purge-data", help="Purge local SQLite runtime database and WAL/SHM files.")
     return parser
 
@@ -165,8 +202,10 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_train_phase3(skip_benchmark=bool(args.skip_benchmark))
     if args.command == "benchmark-cpu":
         return _cmd_benchmark_cpu(sample_count=int(args.samples))
+    if args.command == "ingest-m3":
+        return _cmd_ingest_m3(str(args.model_dir))
     if args.command == "serve":
-        return _cmd_unimplemented("serve", "Phase 4 (FastAPI Backend)")
+        return _cmd_serve(host=args.host, port=args.port)
     if args.command == "purge-data":
         return _cmd_purge_data()
     return 1
