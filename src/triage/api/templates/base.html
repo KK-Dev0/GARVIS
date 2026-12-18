@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}GARVIS — Atelier Tactical Console{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/atelier.css" />
+  <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+  <script src="https://unpkg.com/alpinejs@3.14.3/dist/cdn.min.js" defer></script>
+</head>
+<body x-data="garvisShell()">
+  <div class="shell">
+    <nav class="rail" aria-label="Primary navigation">
+      <a href="/" class="{% if active_page == 'overview' %}active{% endif %}" title="Triage Console" aria-label="Triage Console">⌖</a>
+      <a href="/queue" class="{% if active_page == 'queue' %}active{% endif %}" title="Review Queue" aria-label="Review Queue">☰</a>
+      <a href="/audit" class="{% if active_page == 'audit' %}active{% endif %}" title="Audit Log" aria-label="Audit Log">◎</a>
+      <a href="/models" class="{% if active_page == 'models' %}active{% endif %}" title="Models & Metrics" aria-label="Models & Metrics">◈</a>
+      <div class="rail-spacer"></div>
+      <button type="button" @click="toggleAudio()" :aria-pressed="audioOn" :title="audioOn ? 'Mute ambient drone' : 'Enable Doomsday ambient drone'" aria-label="Toggle ambient audio">
+        <span x-text="audioOn ? '♪' : '♩'"></span>
+      </button>
+    </nav>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>GARVIS</span>
+          <span class="brand-sub">Your Repository. Our Intelligence.</span>
+        </div>
+        <span class="status-pill">DRY-RUN · M4 + BGE-INT8</span>
+      </header>
+
+      <main class="content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Minimal dismissible bottom-right notice -->
+  <div class="toast" x-show="showNotice" x-transition role="status" aria-live="polite">
+    <span>Dry-run mode active: zero automatic GitHub writes. BP-13 human Gold Set pass-2 remains waived/pending.</span>
+    <button type="button" @click="showNotice = false" aria-label="Dismiss notice">×</button>
+  </div>
+
+  <script>
+    function garvisShell() {
+      return {
+        showNotice: true,
+        audioOn: false,
+        ctx: null,
+        gain: null,
+        toggleAudio() {
+          if (!this.audioOn) {
+            // Subtle Doomsday low-pass ambient drone (no external MP3 required)
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+            const osc = this.ctx.createOscillator();
+            const filter = this.ctx.createBiquadFilter();
+            this.gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.value = 55; // A1 drone
+            filter.type = 'lowpass';
+            filter.frequency.value = 180;
+            this.gain.gain.value = 0.04;
+            osc.connect(filter);
+            filter.connect(this.gain);
+            this.gain.connect(this.ctx.destination);
+            osc.start();
+            this.audioOn = true;
+          } else {
+            if (this.ctx) { this.ctx.close(); this.ctx = null; }
+            this.audioOn = false;
+          }
+        }
+      };
+    }
+  </script>
+</body>
+</html>

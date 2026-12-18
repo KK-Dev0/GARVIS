@@ -1,0 +1,58 @@
+<div class="card">
+  <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <span class="badge {% if result.issue_type == 'bug' %}badge-bug{% else %}badge-info{% endif %}">
+        {{ result.issue_type | upper }}
+      </span>
+      <span class="badge {% if result.priority == 'P0' %}badge-p0{% elif result.priority == 'P1' %}badge-p1{% else %}badge-ok{% endif %}">
+        {{ result.priority }}
+      </span>
+      {% if result.abstain %}
+        <span class="badge badge-warn">HUMAN REVIEW (CONF {{ "%.0f"|format(result.confidence * 100) }}%)</span>
+      {% else %}
+        <span class="badge badge-ok">AUTO-SUGGEST ({{ "%.0f"|format(result.confidence * 100) }}%)</span>
+      {% endif %}
+      {% if result.security_intent %}
+        <span class="badge badge-p0">SECURITY INTENT</span>
+      {% endif %}
+      {% if result.missing_info %}
+        <span class="badge badge-warn">MISSING INFO</span>
+      {% endif %}
+    </div>
+    <span class="status-pill">{{ result.latency_ms | default(0) | round(1) }} ms</span>
+  </div>
+
+  {% if result.reason %}
+    <p style="margin:0 0 12px; color:var(--text-secondary); font-size:13px;">{{ result.reason }}</p>
+  {% endif %}
+
+  {% if result.duplicates %}
+    <div style="border-top:1px solid var(--border-subtle); padding-top:10px; margin-top:10px;">
+      <div class="metric-label" style="margin-bottom:6px;">Potential Semantic Duplicates</div>
+      {% for dup in result.duplicates %}
+        <div style="display:flex; justify-content:space-between; font-size:12px; padding:4px 0;">
+          <span>{{ dup.title }}</span>
+          <span class="badge">{{ "%.2f"|format(dup.score) }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <form hx-post="/ui/override" hx-target="#override-status" style="border-top:1px solid var(--border-subtle); padding-top:12px; margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+    <input type="hidden" name="record_uid" value="{{ result.record_uid | default('dry-run') }}" />
+    <select name="override_type" class="btn" aria-label="Override type">
+      <option value="bug" {% if result.issue_type == 'bug' %}selected{% endif %}>bug</option>
+      <option value="feature" {% if result.issue_type == 'feature' %}selected{% endif %}>feature</option>
+      <option value="documentation" {% if result.issue_type == 'documentation' %}selected{% endif %}>documentation</option>
+      <option value="question" {% if result.issue_type == 'question' %}selected{% endif %}>question</option>
+    </select>
+    <select name="override_priority" class="btn" aria-label="Override priority">
+      <option value="P0" {% if result.priority == 'P0' %}selected{% endif %}>P0</option>
+      <option value="P1" {% if result.priority == 'P1' %}selected{% endif %}>P1</option>
+      <option value="P2" {% if result.priority == 'P2' %}selected{% endif %}>P2</option>
+      <option value="P3" {% if result.priority == 'P3' %}selected{% endif %}>P3</option>
+    </select>
+    <button type="submit" class="btn">Save Human Override</button>
+    <span id="override-status" style="font-size:12px; color:var(--accent);"></span>
+  </form>
+</div>

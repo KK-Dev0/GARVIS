@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% set active_page = "queue" %}
+
+{% block content %}
+<section style="margin-bottom:16px;">
+  <h1 style="font-size:20px; margin:0 0 4px;">Human Review Queue</h1>
+  <p style="color:var(--text-secondary); margin:0; font-size:13px;">Abstained, security-flagged, or low-confidence issues awaiting maintainer override.</p>
+</section>
+
+<div class="card table-wrap">
+  {% if items %}
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Title</th>
+        <th>Suggested</th>
+        <th>Priority</th>
+        <th>Confidence</th>
+        <th>Flags</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td style="font-family:var(--font-mono); font-size:12px;">{{ item.id }}</td>
+        <td>{{ item.title }}</td>
+        <td><span class="badge">{{ item.issue_type }}</span></td>
+        <td><span class="badge {% if item.priority == 'P0' %}badge-p0{% elif item.priority == 'P1' %}badge-p1{% endif %}">{{ item.priority }}</span></td>
+        <td style="font-family:var(--font-mono);">{{ "%.0f"|format(item.confidence * 100) }}%</td>
+        <td>
+          {% if item.security_intent %}<span class="badge badge-p0">SEC</span>{% endif %}
+          {% if item.abstain %}<span class="badge badge-warn">ABSTAIN</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="color:var(--text-secondary); margin:8px 0;">Queue is clear. Submit an issue from the Triage Console to test dry-run routing.</p>
+  {% endif %}
+</div>
+{% endblock %}

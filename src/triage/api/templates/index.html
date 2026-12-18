@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% set active_page = "overview" %}
+
+{% block content %}
+<section class="hero">
+  <h1>Issue Triage Console</h1>
+  <p>Deterministic classification, creation-time priority, and abstention-safe review on CPU.</p>
+</section>
+
+<form
+  class="composer"
+  hx-post="/ui/triage"
+  hx-target="#triage-output"
+  hx-swap="innerHTML"
+  hx-indicator="#triage-loading"
+>
+  <input
+    type="text"
+    name="title"
+    placeholder="Issue title (e.g., panic when load entries in WAL)"
+    required
+    aria-label="Issue title"
+  />
+  <textarea
+    name="body"
+    placeholder="Paste issue description, traceback, or reproduction steps… (Enter to analyze, Shift+Enter for newline)"
+    required
+    aria-label="Issue body"
+    @keydown.enter="if (!$event.shiftKey) { $event.preventDefault(); $el.form.requestSubmit(); }"
+  ></textarea>
+  <div class="composer-bar">
+    <span id="triage-loading" class="htmx-indicator">Running M4 + BGE-INT8 inference…</span>
+    <button type="submit" class="btn btn-primary">Analyze Issue</button>
+  </div>
+</form>
+
+<div id="triage-output" aria-live="polite">
+  {% if metrics %}
+  <div class="grid-4" style="margin-top: 20px;">
+    <div class="card" style="margin-top:0;">
+      <div class="metric-label">Primary Model</div>
+      <div class="metric-val">M4 Stacker</div>
+    </div>
+    <div class="card" style="margin-top:0;">
+      <div class="metric-label">Test Selective Prec.</div>
+      <div class="metric-val">{{ metrics.test_precision | default("91.85%") }}</div>
+    </div>
+    <div class="card" style="margin-top:0;">
+      <div class="metric-label">CPU Latency (p95)</div>
+      <div class="metric-val">{{ metrics.cpu_p95 | default("225 ms") }}</div>
+    </div>
+    <div class="card" style="margin-top:0;">
+      <div class="metric-label">Mode</div>
+      <div class="metric-val">Dry-Run</div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
