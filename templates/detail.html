@@ -74,7 +74,7 @@
     <section class="panel" aria-labelledby="audit-heading">
       <h2 id="audit-heading">Append-Only Review &amp; Override Audit Log ({{ issue.audit_overrides|length }})</h2>
       {% if issue.audit_overrides %}
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Issue review audit history">
         <table class="tactical-table">
           <caption>Immutable SQLite trigger-enforced override history for issue #{{ issue.id }}</caption>
           <thead>

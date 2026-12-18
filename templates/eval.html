@@ -46,7 +46,7 @@
 <section class="panel" aria-labelledby="ladder-heading">
   <h2 id="ladder-heading">Model Ladder Comparison (`text_stripped`, Frozen 2D Orthogonal Splits)</h2>
   <p class="text-muted">Note: M3 (<code>distilroberta-base</code>) requires external Colab/Kaggle T4 GPU execution (see <code>docs/M3_T4_GPU_RUNBOOK.md</code>) and is honestly reported as pending—never fabricated.</p>
-  <div class="table-wrap">
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Model ladder evaluation table">
     <table class="tactical-table">
       <caption>Four-class performance across val_select (80,990), test_repos (35,849), and test_temporal (3,239)</caption>
       <thead>
@@ -80,7 +80,7 @@
 <div class="grid-2">
   <section class="panel" aria-labelledby="ablation-heading">
     <h2 id="ablation-heading">Template Shortcut Ablation (`text_raw` vs. `text_stripped`)</h2>
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Template shortcut ablation table">
       <table class="tactical-table">
         <caption>Quantified shortcut inflation removed by stripping form prefixes and template headers</caption>
         <thead>
@@ -111,7 +111,7 @@
     <h2 id="unseen-repos-heading">Per-Repository Unseen Generalization (`test_repos`, M4)</h2>
     {% if vault.repo_disjoint %}
     {% set m4_pr = vault.repo_disjoint.models.M4_OOF_Stacker_M1_M2.per_repo %}
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Per-repository unseen generalization table">
       <table class="tactical-table">
         <caption>All 6 completely unseen repositories (worst repo: {{ m4_pr.worst_repo }} at {{ m4_pr.worst_repo_macro_f1|round(4) }})</caption>
         <thead>
@@ -154,7 +154,7 @@
     </svg>
     {% endif %}
     {% if vault.calibration %}
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Calibration and selective abstention table">
       <table class="tactical-table">
         <caption>Calibration &amp; abstention summary at val_cal-selected threshold tau={{ vault.calibration.primary_calibrator.abstention_threshold }}</caption>
         <thead>
@@ -181,7 +181,7 @@
     <h2 id="pri-eval-heading">Creation-Time Priority &amp; Specialized Slices</h2>
     {% if vault.priority %}
     {% set pv = vault.priority.variants.ordinal_logreg_cf5_plus_nonbug_priors.splits %}
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Creation-time priority evaluation table">
       <table class="tactical-table">
         <caption>Ordinal t=0 Priority Estimator on weak CF5 labels (honest weak-supervision disclosure)</caption>
         <thead>

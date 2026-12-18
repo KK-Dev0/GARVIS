@@ -1,6 +1,6 @@
 {% set queue_items = queue['items'] %}
 {% if queue_items %}
-<div class="table-wrap">
+<div class="table-wrap" tabindex="0" role="region" aria-label="Ranked issue triage queue">
   <table class="tactical-table responsive-cards">
     <caption>Showing {{ queue_items|length }} of {{ queue.total }} triaged issues (ranked by Priority P0-&gt;P3, then Calibrated Confidence)</caption>
     <thead>

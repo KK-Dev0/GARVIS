@@ -1,7 +1,7 @@
 # MODEL CARD — GARVIS GitHub Issue Auto-Triage Platform
 
 **Product:** GARVIS — *GitHub Automated Repository Validation & Intelligence System* (*Your Repository. Our Intelligence.*)  
-**Version:** `0.3.0-phase3-cpu-verified` (2026-12-18)  
+**Version:** `1.0.0-release-cpu-verified` (2026-12-18)  
 **Specification:** Blueprint v4.0 (`Doomsnight_Issue_Triage_Omega_Roadmap_v4.txt`)
 
 ---
@@ -16,7 +16,7 @@ GARVIS executes **100% deterministic, local CPU inference** with **zero generati
     2. **M2:** Frozen `BAAI/bge-small-en-v1.5` (`int8 ONNX`, `32.24 MB`, CLS pooling, L2-normalized 384-D, Head+Tail `190+64+2=256` tokens) + inverse-sqrt class-weighted Logistic Regression (`C=8.0`; `.safetensors` + `.json`).
     3. Four strictly creation-time (`t = 0`) structural features (`has_traceback`, `has_code_block`, `log1p(log_line_count)`, `log1p(char_len)`).
   - Retained strictly by Blueprint v4.0's `val_select` paired bootstrap gate (`+0.0850` Macro-F1 over `M1`, `p = 0.000999 < 0.05`).
-- **M3 (`distilroberta-base` int8 ONNX):** Loader (`src/triage/models/m3_transformer.py`) and Colab/Kaggle T4 notebook (`notebooks/colab_finetune_m3.ipynb`) prepared; fine-tuning pending external GPU run.
+- **M3 (`distilroberta-base` int8 ONNX):** Loader (`src/triage/models/m3_transformer.py`), turnkey Colab/Kaggle T4 fine-tuning notebook (`notebooks/colab_finetune_m3.ipynb`), local SHA-256 ingestion & paired-bootstrap gate (`src/triage/eval/m3_ingest.py`, CLI `triage ingest-m3`), and runbook (`docs/M3_T4_GPU_RUNBOOK.md`) implemented and unit-tested; GPU execution status is **`BLOCKED`** locally on CPU-only hardware (zero fabricated GPU metrics).
 - **Calibration & Selective Prediction:** Single-parameter Temperature Scaling (`T = 1.130559`) and abstention threshold (`tau = 0.86`) fit strictly on `val_cal`, plus secondary class surfacing (`P(2nd) >= 0.25`) and `-0.15` non-English penalty (`"Non-English -> Human Review"`).
 - **Creation-Time Priority Estimator (`P0`–`P3`):** Ordinal Cumulative Logistic Regression on `10` strictly `t = 0` features (fail-closed rejection of all `12` post-creation features), trained on approved CF5 weak priority labels + stratified non-bug `P2`/`P3` priors strictly inside `train_repos`, guarded by deterministic anti-keyword-stuffing (`max P1`) and security-intent (`min P1` + `"Private Security Advisory Recommended"`) rules.
 - **Duplicate Retrieval & Completeness Checklist:** Same-repository cosine similarity `> 0.82` (Top-3) via shared `bge-small` int8 ONNX encoder + 5-item structural completeness checklist with dry-run-only copyable reply drafts.
@@ -62,5 +62,5 @@ GARVIS executes **100% deterministic, local CPU inference** with **zero generati
 - **Disclosed Limitations:**
   1. `question` precision degrades on unseen repositories that do not use a `question` GitHub label (`test_repos` pooled `question` precision `6.36%`).
   2. Temperature Scaling fit on `val_cal` improves `val_cal` ECE (`0.0381 -> 0.0207`) but increases ECE under easier unseen-repo domain shift (`0.0739 -> 0.1113`), reflecting conservative underconfidence.
-  3. Cross-repository priority QWK on weak CF5 labels is low (`0.0831`), and independent human Gold Set evaluation (`BP-13`/`BP-14`) remains pending genuine human Pass-1 + `>= 24`-hour Pass-2 annotation.
-  4. M3 (`distilroberta-base`) remains pending Colab/Kaggle T4 GPU training.
+  3. Cross-repository priority QWK on weak CF5 labels is low (`0.0831`). Independent blind human Gold Set Pass-1 and `>= 24`-hour Pass-2 re-annotation (`BP-13`/`BP-14`) were explicitly **`WAIVED`** by project-owner instruction for this continuation; `s3_gold_pass1_reviewed_adjudicated.csv` (`AI_ASSISTED_REVIEW`) is strictly excluded from all training, calibration, and reported evaluation metrics, and `s3_gold_key_SEALED.json` remains unopened.
+  4. M3 (`distilroberta-base`) remains **`BLOCKED`** locally pending external Colab/Kaggle T4 GPU execution (`docs/M3_T4_GPU_RUNBOOK.md`).

@@ -14,9 +14,9 @@ help:
 	@echo "  make lint              Run ruff linter and format check"
 	@echo "  make security-scan     Run bandit static security scan on src/"
 	@echo "  make test              Run pytest test suite"
-	@echo "  make reproduce         Reproduce evaluation artifacts from frozen splits (Phase 3+)"
-	@echo "  make run               Start local FastAPI application (Phase 4+)"
-	@echo "  make purge-data        Purge local runtime SQLite database (Phase 1+)"
+	@echo "  make reproduce         Verify manifest and reproduce frozen CPU evaluation artifacts"
+	@echo "  make run               Start local GARVIS FastAPI + Atelier Tactical Console"
+	@echo "  make purge-data        Purge local runtime SQLite WAL database"
 
 check-env:
 	"$(PYTHON)" -m triage.cli check-env

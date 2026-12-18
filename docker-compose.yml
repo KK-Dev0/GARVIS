@@ -1,0 +1,27 @@
+services:
+  garvis:
+    build: .
+    image: garvis-issue-triage:1.0.0
+    container_name: garvis-console
+    ports:
+      - "127.0.0.1:8000:8000"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
+    volumes:
+      - garvis_wal_data:/var/lib/triage:rw
+      - ./models:/app/models:ro
+    environment:
+      TRIAGE_ENV: production
+      TRIAGE_DRY_RUN: "true"
+      TRIAGE_DB_PATH: /var/lib/triage/triage.db
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+
+volumes:
+  garvis_wal_data:

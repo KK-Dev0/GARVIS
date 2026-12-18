@@ -21,7 +21,7 @@
     {% endif %}
   </p>
   {% if vault.manifest.artifacts %}
-  <div class="table-wrap">
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Verified SHA-256 artifact manifest table">
     <table class="tactical-table">
       <caption>Every model and tokenizer loaded by GARVIS is verified against SHA-256 checksums before execution</caption>
       <thead>
@@ -74,7 +74,7 @@
   <h2 id="global-audit-heading">Global Append-Only Human Audit Trail ({{ audit.total }} records)</h2>
   {% set audit_items = audit['items'] %}
   {% if audit_items %}
-  <div class="table-wrap">
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Global append-only human audit trail">
     <table class="tactical-table">
       <caption>SQLite BEFORE UPDATE / BEFORE DELETE trigger-protected maintainer review decisions</caption>
       <thead>

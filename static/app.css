@@ -37,7 +37,7 @@ body {
   z-index: 1000;
   padding: 0.65rem 1rem;
   background: var(--accent-signal);
-  color: #06120C;
+  color: var(--accent-signal-ink);
   font-weight: 700;
   text-decoration: none;
   border-radius: var(--radius-sm);
@@ -319,6 +319,8 @@ h3 {
   border-radius: var(--radius-md);
   padding: 1rem 1.15rem;
   margin-bottom: 1rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .grid-2 {
@@ -332,6 +334,11 @@ h3 {
   grid-template-columns: minmax(0, 62%) minmax(0, 38%);
   gap: 1rem;
   align-items: start;
+}
+
+.grid-2 > *,
+.split-inspector > * {
+  min-width: 0;
 }
 
 /* Buttons & Inputs (>= 28x28px / 32px comfortable targets, WCAG 2.5.8) */
@@ -363,13 +370,13 @@ h3 {
 .btn-primary {
   background: var(--accent-signal);
   border-color: var(--accent-signal);
-  color: #06120C;
+  color: var(--accent-signal-ink);
 }
 
 .btn-primary:hover {
-  background: #2BC08A;
-  border-color: #2BC08A;
-  color: #06120C;
+  background: var(--accent-signal-hover);
+  border-color: var(--accent-signal-hover);
+  color: var(--accent-signal-ink);
 }
 
 .btn-danger {
@@ -616,7 +623,9 @@ meter.prob-meter {
 }
 .markdown-body pre {
   padding: 0.75rem;
-  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-x: visible;
   border: 1px solid var(--border-subtle);
 }
 .markdown-body code {
@@ -672,6 +681,7 @@ meter.prob-meter {
   border-radius: var(--radius-sm);
   padding: 0.65rem;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   margin-top: 0.6rem;
 }
 
@@ -798,7 +808,7 @@ kbd {
 /* Responsive Collapse & 400% Zoom Reflow (WCAG 1.4.10 — Zero Horizontal Scroll) */
 @media (max-width: 960px) {
   .console-shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .command-rail {
     flex-direction: row;
@@ -817,7 +827,7 @@ kbd {
   }
   .split-inspector,
   .grid-2 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .workspace {
     padding: 0.9rem 0.85rem 2rem;
@@ -829,10 +839,26 @@ kbd {
   .filter-controls select,
   .filter-controls input {
     width: 100%;
+    min-width: 0;
   }
 }
 
 @media (max-width: 640px) {
+  .pill,
+  .badge {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+  .prob-row {
+    grid-template-columns: minmax(0, 96px) minmax(0, 1fr) minmax(0, 48px);
+  }
+  .kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  h1, h2, h3, p, li, a {
+    overflow-wrap: anywhere;
+  }
   table.responsive-cards thead {
     position: absolute;
     width: 1px;

@@ -13,7 +13,7 @@ from collections.abc import Callable
 from typing import Any
 
 from fastapi import Depends, FastAPI, File, Form, Query, Request, UploadFile
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -77,6 +77,10 @@ def register_ui_routes(
     if not templates_dir.is_dir():
         return
     templates = Jinja2Templates(directory=str(templates_dir))
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def ui_favicon() -> Response:
+        return Response(status_code=204)
 
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     @app.get("/queue", response_class=HTMLResponse, include_in_schema=False)

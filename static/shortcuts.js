@@ -63,6 +63,8 @@
   }
 
   // Register CSP-safe Alpine component before Alpine boots
+  var consoleState = null;
+
   document.addEventListener("alpine:init", function () {
     if (!window.Alpine) {
       return;
@@ -74,6 +76,7 @@
         helpOpen: false,
 
         init: function () {
+          consoleState = this;
           applyTheme(this.theme);
         },
 
@@ -103,6 +106,10 @@
 
         closeHelp: function () {
           this.helpOpen = false;
+        },
+
+        helpHidden: function () {
+          return !this.helpOpen;
         },
 
         themeLabel: function () {
@@ -157,12 +164,20 @@
       return;
     }
     var modal = document.getElementById("shortcut-modal");
-    if (ev.key === "Escape" && modal && !modal.hidden) {
-      modal.hidden = true;
-      return;
+    if (ev.key === "Escape") {
+      if (consoleState && consoleState.helpOpen) {
+        consoleState.helpOpen = false;
+        return;
+      }
+      if (modal && !modal.hidden) {
+        modal.hidden = true;
+        return;
+      }
     }
     if (ev.key === "?") {
-      if (modal) {
+      if (consoleState) {
+        consoleState.helpOpen = !consoleState.helpOpen;
+      } else if (modal) {
         modal.hidden = !modal.hidden;
       }
       return;
@@ -212,6 +227,9 @@
 
     var closeBtn = ev.target.closest("[data-close-modal]");
     if (closeBtn) {
+      if (consoleState) {
+        consoleState.helpOpen = false;
+      }
       var modal = document.getElementById("shortcut-modal");
       if (modal) {
         modal.hidden = true;
